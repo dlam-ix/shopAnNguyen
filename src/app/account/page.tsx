@@ -42,7 +42,7 @@ export default function Account() {
 
   return (
     <main className="shell" style={{ maxWidth: 480 }}>
-      <a href="/">← GUNPLA HUB</a>
+      <a href="/">← List Order</a>
       <div className="panel" style={{ padding: 26, marginTop: 45 }}>
         <h1>{mode === 'in' ? 'Đăng nhập' : 'Tạo tài khoản'}</h1>
         <form onSubmit={submit}>
