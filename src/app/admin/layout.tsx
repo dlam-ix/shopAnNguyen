@@ -1,11 +1,20 @@
 'use client';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { useProfile } from '@/lib/useProfile';
+import ThemeToggle from '@/components/ThemeToggle';
+
+const NAV = [
+  { href: '/admin', label: 'Tổng quan', exact: true },
+  { href: '/admin/products', label: 'Sản phẩm' },
+  { href: '/admin/tags', label: 'Hashtag' },
+];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const p = useProfile();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!p.loading && !p.email) window.location.href = '/login';
@@ -34,20 +43,33 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <>
-      <header className="topbar">
-        <Link className="brand" href="/admin">LIST ORDER · ADMIN</Link>
-        <button className="btn secondary" onClick={signOut}>Đăng xuất</button>
+    <div className="ad">
+      <header className="ad-top">
+        <Link className="ad-brand" href="/admin">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="ad-logo" src="/logo.png" alt="" />
+          <span>List Order</span>
+          <small>Admin</small>
+        </Link>
+        <div className="ad-top-r">
+          <ThemeToggle />
+          <button className="btn secondary sm" onClick={signOut}>Đăng xuất</button>
+        </div>
       </header>
-      <main className="shell adminlayout">
-        <aside className="sidebar">
-          <Link href="/admin">Tổng quan</Link>
-          <Link href="/admin/products">Sản phẩm</Link>
-          <Link href="/admin/tags">Hashtag</Link>
+      <div className="ad-body">
+        <nav className="ad-nav">
+          {NAV.map((n) => {
+            const on = n.exact ? pathname === n.href : pathname.startsWith(n.href);
+            return (
+              <Link key={n.href} href={n.href} className={on ? 'on' : ''}>
+                {n.label}
+              </Link>
+            );
+          })}
           <Link href="/">Xem cửa hàng ↗</Link>
-        </aside>
-        <section>{children}</section>
-      </main>
-    </>
+        </nav>
+        <section className="ad-main">{children}</section>
+      </div>
+    </div>
   );
 }

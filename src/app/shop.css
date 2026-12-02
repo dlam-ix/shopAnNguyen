@@ -65,3 +65,36 @@
   .gh-card{padding:8px 8px 10px}
   .gh-img{height:120px}
 }
+
+/* ---------- logo, giờ đăng, phóng to ảnh ---------- */
+.gh-time{font-size:11px;color:#64748b;margin-bottom:8px}
+.gh-imgbtn{border:0;background:none;padding:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:zoom-in}
+.gh-lightbox{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.85);display:flex;align-items:center;justify-content:center;padding:20px}
+.gh-lb-box{margin:0;max-width:min(900px,100%);max-height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;background:#fff;border-radius:8px;padding:12px}
+.gh-lb-box img{max-width:100%;max-height:calc(100vh - 150px);object-fit:contain}
+.gh-lb-box figcaption{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-family:'Oswald',sans-serif;letter-spacing:.3px}
+.gh-lb-box figcaption span{font-size:13px;color:#475569}
+.gh-lb-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:#111827;font-size:18px;cursor:pointer}
+
+/* ---------- giao diện tối (trang cửa hàng) ---------- */
+html[data-theme='dark'] .gh{--blue:#6d97ff;--red:#f87171;--line:#2a3447;background:#0d1320;color:#e6eaf2}
+html[data-theme='dark'] .gh-top{background:#111a2e;box-shadow:0 1px 0 #2a3447,0 3px 12px rgba(0,0,0,.5)}
+html[data-theme='dark'] .gh-search{background:#0f1624;color:#e6eaf2;border-color:#3b5bdb}
+html[data-theme='dark'] .gh-sub,
+html[data-theme='dark'] .gh-hint,
+html[data-theme='dark'] .gh-time,
+html[data-theme='dark'] .gh-stock{color:#9aa5b8}
+html[data-theme='dark'] .gh-btn,
+html[data-theme='dark'] .gh-add{background:#2f5be0}
+html[data-theme='dark'] .gh-cartbtn{background:#263550}
+html[data-theme='dark'] .gh-panel{background:#111a2e}
+html[data-theme='dark'] .gh-fcol input[type=number],
+html[data-theme='dark'] .gh-fcol select{background:#0f1624;border-color:#2f3a50;color:#e6eaf2}
+html[data-theme='dark'] .gh-fbox{border-color:#475569}
+html[data-theme='dark'] .gh-chip.on{box-shadow:0 0 0 2px #0d1320,0 0 0 4px var(--c)}
+html[data-theme='dark'] .gh-tag.on{box-shadow:0 0 0 2px #0d1320,0 0 0 3px var(--c)}
+html[data-theme='dark'] .gh-card{background:#161e2e;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+html[data-theme='dark'] .gh-title{color:#8fb0ff}
+html[data-theme='dark'] .gh-lb-box{background:#161e2e;color:#e6eaf2}
+html[data-theme='dark'] .gh-lb-box figcaption span{color:#9aa5b8}
+html[data-theme='dark'] .gh-lb-close{background:#161e2e;color:#e6eaf2}

@@ -1,15 +1,15 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import AuthNav from '@/components/AuthNav';
-import '../app/shop.css';
+import { getSupabase } from '@/lib/supabase';
+import ThemeToggle from '@/components/ThemeToggle';
+import '@/app/shop.css';
 
 export type ShopProduct = {
   id: string;
   name: string;
   description: string | null;
   price: number;
-  sale_price: number | null;
-  stock: number;
   image_url: string | null;
   created_at: string;
   tags: string[];
@@ -18,12 +18,25 @@ export type ShopProduct = {
 const CART_KEY = 'list-order-cart';
 // Link nhắn tin của shop, ví dụ https://zalo.me/0901234567 hoặc https://m.me/ten-page (đặt trong .env.local)
 const CONTACT_URL = process.env.NEXT_PUBLIC_CONTACT_URL;
-const NEW_DAYS = 14;
+const NEW_DAYS = 7; // nhãn NEW chỉ hiện trong số ngày này kể từ lúc admin đăng
 
 const money = (n: number) => n.toLocaleString('vi-VN') + 'đ';
-const unit = (p: ShopProduct) => p.sale_price ?? p.price;
+const unit = (p: ShopProduct) => p.price;
 const norm = (s: string) =>
   s.toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+// Thời điểm admin đăng sản phẩm, luôn tính theo giờ Việt Nam
+function fmtTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(d);
+  const g = (t: string) => parts.find((x) => x.type === t)?.value ?? '';
+  return `${g('hour')}:${g('minute')} ${g('day')}/${g('month')}/${g('year')}`;
+}
 
 // Màu phẳng, đậm như trang tham khảo. Mỗi tag luôn ra cùng một màu.
 const PALETTE: [string, string][] = [
@@ -49,22 +62,55 @@ export default function Shop({
 }) {
   // ---------- giỏ hàng (lưu trong trình duyệt của khách) ----------
   const [cart, setCart] = useState<Record<string, number>>({});
-  const [loaded, setLoaded] = useState(false);
+  const [cartKey, setCartKey] = useState<string | null>(null);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [zoom, setZoom] = useState<ShopProduct | null>(null);
 
   useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setZoom(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoom]);
+
+  // Mỗi tài khoản (và khách chưa đăng nhập) có giỏ riêng, tránh lẫn giỏ khi đổi tài khoản trên cùng một máy
+  useEffect(() => {
+    let active = true;
+    const keyFor = (userId?: string) => `${CART_KEY}:${userId ?? 'guest'}`;
+    try { localStorage.removeItem(CART_KEY); } catch { /* bỏ qua giỏ dùng chung của bản cũ */ }
     try {
-      const raw = localStorage.getItem(CART_KEY);
-      if (raw) setCart(JSON.parse(raw));
-    } catch { /* bỏ qua */ }
-    setLoaded(true);
+      const s = getSupabase();
+      s.auth.getSession().then(({ data }) => {
+        if (active) setCartKey(keyFor(data.session?.user.id));
+      });
+      const { data: sub } = s.auth.onAuthStateChange((_e, session) => {
+        setTimeout(() => { if (active) setCartKey(keyFor(session?.user.id)); }, 0);
+      });
+      return () => { active = false; sub.subscription.unsubscribe(); };
+    } catch {
+      setCartKey(keyFor());
+      return () => { active = false; };
+    }
   }, []);
 
   useEffect(() => {
-    if (!loaded) return;
-    try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch { /* bỏ qua */ }
-  }, [cart, loaded]);
+    if (!cartKey) return;
+    let next: Record<string, number> = {};
+    try {
+      const raw = localStorage.getItem(cartKey);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === 'object') next = parsed;
+    } catch { /* bỏ qua */ }
+    setCart(next);
+    setLoadedKey(cartKey);
+  }, [cartKey]);
+
+  useEffect(() => {
+    if (!cartKey || loadedKey !== cartKey) return;
+    try { localStorage.setItem(cartKey, JSON.stringify(cart)); } catch { /* bỏ qua */ }
+  }, [cart, cartKey, loadedKey]);
 
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
@@ -72,21 +118,20 @@ export default function Shop({
     () =>
       Object.entries(cart)
         .map(([id, qty]) => ({ p: byId.get(id), qty }))
-        .filter((l): l is { p: ShopProduct; qty: number } => !!l.p && l.p.stock > 0 && l.qty > 0)
-        .map((l) => ({ p: l.p, qty: Math.min(l.qty, l.p.stock) })),
+        .filter((l): l is { p: ShopProduct; qty: number } => !!l.p && l.qty > 0),
     [cart, byId],
   );
   const total = lines.reduce((sum, l) => sum + unit(l.p) * l.qty, 0);
   const count = lines.reduce((sum, l) => sum + l.qty, 0);
 
   function addToCart(p: ShopProduct) {
-    setCart((c) => ({ ...c, [p.id]: Math.min((c[p.id] || 0) + 1, p.stock) }));
+    setCart((c) => ({ ...c, [p.id]: (c[p.id] || 0) + 1 }));
   }
   function setQty(p: ShopProduct, qty: number) {
     setCart((c) => {
       const next = { ...c };
       if (qty <= 0) delete next[p.id];
-      else next[p.id] = Math.min(qty, p.stock);
+      else next[p.id] = qty;
       return next;
     });
   }
@@ -94,16 +139,29 @@ export default function Shop({
     const rows = lines.map((l) => `- ${l.p.name} x${l.qty}: ${money(unit(l.p) * l.qty)}`);
     return `Chào shop, mình muốn hỏi mua:\n${rows.join('\n')}\nTổng tạm tính: ${money(total)}`;
   }
-  async function copyAndContact() {
-    const text = orderText();
+  // Link m.me của Messenger cho phép gắn sẵn nội dung tin nhắn; các link khác (Zalo...) thì mở nguyên
+  function contactLink(text: string): string | null {
+    if (!CONTACT_URL) return null;
     try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      const u = new URL(CONTACT_URL);
+      if (u.hostname === 'm.me') u.searchParams.set('text', text);
+      return u.toString();
     } catch {
-      window.prompt('Sao chép nội dung này rồi gửi cho shop:', text);
+      return CONTACT_URL;
     }
-    if (CONTACT_URL) window.open(CONTACT_URL, '_blank', 'noopener');
+  }
+  function copyAndContact() {
+    const text = orderText();
+    const url = contactLink(text);
+    // Mở chat ngay trong lúc bấm (không chờ sao chép) để điện thoại không chặn cửa sổ mới
+    const copy = navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('no clipboard'));
+    if (url) window.open(url, '_blank', 'noopener');
+    copy
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 4000);
+      })
+      .catch(() => window.prompt('Sao chép nội dung này rồi gửi cho shop:', text));
   }
 
   // ---------- bộ lọc ----------
@@ -112,9 +170,6 @@ export default function Shop({
   const [minP, setMinP] = useState('');
   const [maxP, setMaxP] = useState('');
   const [sort, setSort] = useState<'new' | 'asc' | 'desc'>('new');
-  const [onlyStock, setOnlyStock] = useState(false);
-  const [onlySale, setOnlySale] = useState(false);
-  const [onlyNew, setOnlyNew] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [now] = useState(() => Date.now());
 
@@ -150,13 +205,10 @@ export default function Shop({
       if (q && !norm(p.name).includes(q)) return false;
       if (min !== null && price < min) return false;
       if (max !== null && price > max) return false;
-      if (onlyStock && p.stock <= 0) return false;
-      if (onlySale && p.sale_price == null) return false;
-      if (onlyNew && !isNew(p)) return false;
       return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [products, search, minP, maxP, onlyStock, onlySale, onlyNew, now]);
+  }, [products, search, minP, maxP]);
 
   // Chỉ giữ sản phẩm có ĐỦ tất cả tag đã chọn
   const filtered = useMemo(() => {
@@ -173,11 +225,10 @@ export default function Shop({
     return counts;
   }, [filtered]);
 
-  const hasFilter = !!(search || selTags.length || minP || maxP || onlyStock || onlySale || onlyNew);
-  const activeCount = selTags.length + (minP || maxP ? 1 : 0) + [onlyStock, onlySale, onlyNew].filter(Boolean).length;
+  const hasFilter = !!(search || selTags.length || minP || maxP);
+  const activeCount = selTags.length + (minP || maxP ? 1 : 0);
   function clearFilters() {
     setSearch(''); setSelTags([]); setMinP(''); setMaxP(''); setSort('new');
-    setOnlyStock(false); setOnlySale(false); setOnlyNew(false);
   }
   const toggleTag = (t: string) =>
     setSelTags((old) => (old.includes(t) ? old.filter((x) => x !== t) : [...old, t]));
@@ -205,6 +256,7 @@ export default function Shop({
             <div className="gh-sub">Danh sách hàng &amp; giá · Đang hiển thị {filtered.length} / {products.length} mẫu</div>
           </div>
           <div className="gh-right">
+            <ThemeToggle />
             <AuthNav />
             <button className="gh-cartbtn" onClick={() => setCartOpen(true)}>
               Giỏ hàng{count > 0 && <span className="badge">{count}</span>}
@@ -215,13 +267,6 @@ export default function Shop({
         {showFilters && (
           <div className="gh-panel">
             <div className="gh-panel-inner">
-              <div className="gh-fcol">
-                <h4>Phân loại</h4>
-                <label className="gh-check"><input type="checkbox" checked={onlyStock} onChange={(e) => setOnlyStock(e.target.checked)} /> Có sẵn</label>
-                <label className="gh-check"><input type="checkbox" checked={onlySale} onChange={(e) => setOnlySale(e.target.checked)} /> Giá tốt</label>
-                <label className="gh-check"><input type="checkbox" checked={onlyNew} onChange={(e) => setOnlyNew(e.target.checked)} /> Hàng mới</label>
-              </div>
-
               <div className="gh-fcol">
                 <h4>Khoảng giá</h4>
                 <input type="number" min="0" placeholder="Từ (đ)" value={minP} onChange={(e) => setMinP(e.target.value)} />
@@ -283,26 +328,20 @@ export default function Shop({
         <section className="gh-grid">
           {filtered.map((p) => {
             const inCart = cart[p.id] || 0;
-            const soldOut = p.stock <= 0;
-            const off = p.sale_price != null ? Math.round((1 - p.sale_price / p.price) * 100) : 0;
             return (
-              <article className={`gh-card ${p.sale_price != null ? 'sale' : ''} ${soldOut ? 'out' : ''}`} key={p.id} title={p.description || p.name}>
-                {p.sale_price != null ? (
-                  <span className="gh-ribbon sale">SALE -{off}%</span>
-                ) : isNew(p) ? (
-                  <span className="gh-ribbon">NEW</span>
-                ) : null}
+              <article className="gh-card" key={p.id} title={p.description || p.name}>
+                {isNew(p) && <span className="gh-ribbon">NEW</span>}
                 <div className="gh-img">
                   {p.image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.image_url} alt={p.name} loading="lazy" />
+                    <button type="button" className="gh-imgbtn" onClick={() => setZoom(p)} aria-label={'Phóng to ảnh ' + p.name}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.image_url} alt={p.name} loading="lazy" />
+                    </button>
                   ) : (
                     'Chưa có hình ảnh'
                   )}
                 </div>
-                {soldOut && <span className="gh-soldout">HẾT HÀNG</span>}
                 <div className="gh-price">{money(unit(p))}</div>
-                {p.sale_price != null && <div className="gh-old">{money(p.price)}</div>}
                 <h3 className="gh-name">{p.name}</h3>
                 <div className="gh-tags">
                   {p.tags.map((t) => (
@@ -317,9 +356,9 @@ export default function Shop({
                     </button>
                   ))}
                 </div>
-                {!soldOut && <div className="gh-stock">Còn {p.stock} sản phẩm</div>}
-                <button className="gh-add" disabled={soldOut || inCart >= p.stock} onClick={() => addToCart(p)}>
-                  {soldOut ? 'Hết hàng' : inCart >= p.stock ? 'Đã thêm tối đa' : inCart ? `Thêm nữa (${inCart})` : '+ Thêm vào giỏ'}
+                <div className="gh-time">Đăng {fmtTime(p.created_at)}</div>
+                <button className="gh-add" onClick={() => addToCart(p)}>
+                  {inCart ? `Thêm nữa (${inCart})` : '+ Thêm vào giỏ'}
                 </button>
               </article>
             );
@@ -334,6 +373,20 @@ export default function Shop({
       </main>
 
       <footer className="footer">© {new Date().getFullYear()} List Order · Build your universe.</footer>
+
+      {zoom && zoom.image_url && (
+        <div className="gh-lightbox" role="dialog" aria-label={zoom.name} onClick={() => setZoom(null)}>
+          <button className="gh-lb-close" aria-label="Đóng" onClick={() => setZoom(null)}>✕</button>
+          <figure className="gh-lb-box" onClick={(e) => e.stopPropagation()}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={zoom.image_url} alt={zoom.name} />
+            <figcaption>
+              <strong>{zoom.name}</strong>
+              <span>{money(unit(zoom))} · Đăng {fmtTime(zoom.created_at)}</span>
+            </figcaption>
+          </figure>
+        </div>
+      )}
 
       {cartOpen && (
         <>
@@ -358,7 +411,7 @@ export default function Shop({
                       <div className="qty">
                         <button aria-label="Giảm" onClick={() => setQty(p, qty - 1)}>−</button>
                         <span>{qty}</span>
-                        <button aria-label="Tăng" disabled={qty >= p.stock} onClick={() => setQty(p, qty + 1)}>+</button>
+                        <button aria-label="Tăng" onClick={() => setQty(p, qty + 1)}>+</button>
                       </div>
                       <button className="linkbtn" aria-label={'Bỏ ' + p.name} onClick={() => setQty(p, 0)}>✕</button>
                     </div>
@@ -369,9 +422,9 @@ export default function Shop({
                   <strong>{money(total)}</strong>
                 </div>
                 <button className="btn" style={{ width: '100%' }} onClick={copyAndContact}>
-                  {CONTACT_URL ? 'Sao chép danh sách & nhắn shop' : 'Sao chép danh sách để gửi shop'}
+                  {CONTACT_URL ? 'Nhắn shop với danh sách này' : 'Sao chép danh sách để gửi shop'}
                 </button>
-                {copied && <p className="notice success" style={{ marginTop: 10 }}>Đã sao chép. Dán vào tin nhắn gửi shop nhé.</p>}
+                {copied && <p className="notice success" style={{ marginTop: 10 }}>Đã sao chép danh sách. Nếu ô soạn tin còn trống, dán vào rồi gửi cho shop nhé.</p>}
                 <button className="linkbtn" style={{ marginTop: 12 }} onClick={() => setCart({})}>Xóa toàn bộ giỏ</button>
               </>
             )}

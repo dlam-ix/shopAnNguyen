@@ -85,22 +85,19 @@ export default function Tags() {
 
   return (
     <>
-      <div className="eyebrow">TAG MANAGER</div>
-      <h1>Quản lý hashtag</h1>
-      <p className="muted">Tạo nhãn và xếp vào nhóm (Hãng, Dòng sản phẩm, Series...) để khách lọc sản phẩm.</p>
+      <h1>Hashtag</h1>
+      <p className="ad-sub">Tạo nhãn và xếp vào nhóm (Hãng, Dòng sản phẩm, Series...) để khách lọc sản phẩm.</p>
 
-      <div className="panel" style={{ padding: 20, marginBottom: 20 }}>
-        <form onSubmit={add}>
-          <div className="grid">
-            <div className="field">
-              <label>Tên hashtag</label>
-              <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: HG, MG, Bandai" />
-            </div>
-            <div className="field">
-              <label>Nhóm (không bắt buộc)</label>
-              <input list="tag-groups" value={group} onChange={(e) => setGroup(e.target.value)} placeholder="VD: Dòng sản phẩm" />
-              <datalist id="tag-groups">{groupNames.map((g) => <option key={g} value={g} />)}</datalist>
-            </div>
+      <div className="panel" style={{ padding: 18, marginBottom: 16 }}>
+        <form onSubmit={add} className="ad-inline">
+          <div className="field grow">
+            <label>Tên hashtag</label>
+            <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: HG, MG, Bandai" />
+          </div>
+          <div className="field grow">
+            <label>Nhóm (không bắt buộc)</label>
+            <input list="tag-groups" value={group} onChange={(e) => setGroup(e.target.value)} placeholder="VD: Dòng sản phẩm" />
+            <datalist id="tag-groups">{groupNames.map((g) => <option key={g} value={g} />)}</datalist>
           </div>
           <button className="btn">Tạo hashtag</button>
         </form>
@@ -108,16 +105,16 @@ export default function Tags() {
       </div>
 
       <div className="panel" style={{ padding: 20 }}>
-        <h3>Hashtag hiện có ({items.length})</h3>
-        {grouped.map(([g, tags]) => (
-          <div key={g} style={{ marginBottom: 16 }}>
-            <div className="eyebrow" style={{ marginBottom: 6 }}>{g}</div>
-            <div className="row">
-              {tags.map((t) => (
+        <h3 style={{ margin: '0 0 16px' }}>Hashtag hiện có ({items.length})</h3>
+        {grouped.map(([g, list]) => (
+          <div key={g} style={{ marginBottom: 18 }}>
+            <div className="ad-group">{g}</div>
+            <div className="row" style={{ gap: 4 }}>
+              {list.map((t) => (
                 <span className="tag" key={t.id}>
                   #{t.name}{' '}
-                  <button onClick={() => changeGroup(t)} title="Đổi nhóm" style={{ border: 0, background: 'transparent', color: 'inherit', cursor: 'pointer' }}>✎</button>
-                  <button onClick={() => del(t)} aria-label={'Xóa ' + t.name} style={{ border: 0, background: 'transparent', color: 'inherit', cursor: 'pointer' }}>×</button>
+                  <button className="iconbtn" onClick={() => changeGroup(t)} title="Đổi nhóm" aria-label={'Đổi nhóm ' + t.name}>✎</button>
+                  <button className="iconbtn" onClick={() => del(t)} aria-label={'Xóa ' + t.name}>×</button>
                 </span>
               ))}
             </div>

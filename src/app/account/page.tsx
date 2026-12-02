@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
+import ThemeToggle from '@/components/ThemeToggle';
 
 export default function Account() {
   const [mode, setMode] = useState<'in' | 'up'>('in');
@@ -41,31 +42,44 @@ export default function Account() {
   }
 
   return (
-    <main className="shell" style={{ maxWidth: 480 }}>
-      <a href="/">← List Order</a>
-      <div className="panel" style={{ padding: 26, marginTop: 45 }}>
+    <main className="auth">
+      <div className="auth-bar">
+        <a href="/">← List Order</a>
+        <ThemeToggle />
+      </div>
+      <div className="auth-card">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="auth-logo" src="/logo.png" alt="List Order" />
         <h1>{mode === 'in' ? 'Đăng nhập' : 'Tạo tài khoản'}</h1>
+        <p className="auth-sub">{mode === 'in' ? 'Chào mừng bạn quay lại.' : 'Tạo tài khoản mới để bắt đầu.'}</p>
         <form onSubmit={submit}>
           {mode === 'up' && (
             <div className="field">
               <label>Họ tên</label>
-              <input required value={name} onChange={(e) => setName(e.target.value)} />
+              <input required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
           )}
           <div className="field">
             <label>Email</label>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div className="field">
             <label>Mật khẩu</label>
-            <input type="password" minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <input
+              type="password"
+              minLength={6}
+              required
+              autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
           </div>
           {msg && <p className="notice">{msg}</p>}
           <button className="btn" disabled={busy}>
             {busy ? 'Đang xử lý...' : mode === 'in' ? 'Đăng nhập' : 'Đăng ký'}
           </button>
         </form>
-        <p className="muted" style={{ marginTop: 16 }}>
+        <p className="auth-foot">
           {mode === 'in' ? 'Chưa có tài khoản? ' : 'Đã có tài khoản? '}
           <button className="linkbtn blue" onClick={() => { setMsg(''); setMode(mode === 'in' ? 'up' : 'in'); }}>
             {mode === 'in' ? 'Đăng ký' : 'Đăng nhập'}

@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 async function fetchProducts(tagCols: string): Promise<any> {
   return getSupabase()
     .from('products')
-    .select(`id,name,description,price,sale_price,stock,image_url,created_at,product_tags(tags(${tagCols}))`)
+    .select(`id,name,description,price,image_url,created_at,product_tags(tags(${tagCols}))`)
     .eq('is_active', true)
     .order('created_at', { ascending: false });
 }
@@ -34,8 +34,6 @@ export default async function Home() {
         name: p.name,
         description: p.description,
         price: Number(p.price),
-        sale_price: p.sale_price == null ? null : Number(p.sale_price),
-        stock: p.stock,
         image_url: p.image_url,
         created_at: p.created_at,
         tags,
