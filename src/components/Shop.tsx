@@ -150,12 +150,10 @@ export default function Shop({
       return CONTACT_URL;
     }
   }
-  function copyAndContact() {
+  // Chỉ sao chép; việc mở chat do thẻ <a> bên dưới đảm nhiệm nên trình duyệt không chặn được
+  function copyOrder() {
     const text = orderText();
-    const url = contactLink(text);
-    // Mở chat ngay trong lúc bấm (không chờ sao chép) để điện thoại không chặn cửa sổ mới
     const copy = navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('no clipboard'));
-    if (url) window.open(url, '_blank', 'noopener');
     copy
       .then(() => {
         setCopied(true);
@@ -421,9 +419,22 @@ export default function Shop({
                   <span>Tạm tính</span>
                   <strong>{money(total)}</strong>
                 </div>
-                <button className="btn" style={{ width: '100%' }} onClick={copyAndContact}>
-                  {CONTACT_URL ? 'Nhắn shop với danh sách này' : 'Sao chép danh sách để gửi shop'}
-                </button>
+                {CONTACT_URL ? (
+                  <a
+                    className="btn"
+                    style={{ width: '100%' }}
+                    href={contactLink(orderText()) ?? CONTACT_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={copyOrder}
+                  >
+                    Nhắn shop với danh sách này
+                  </a>
+                ) : (
+                  <button className="btn" style={{ width: '100%' }} onClick={copyOrder}>
+                    Sao chép danh sách để gửi shop
+                  </button>
+                )}
                 {copied && <p className="notice success" style={{ marginTop: 10 }}>Đã sao chép danh sách. Nếu ô soạn tin còn trống, dán vào rồi gửi cho shop nhé.</p>}
                 <button className="linkbtn" style={{ marginTop: 12 }} onClick={() => setCart({})}>Xóa toàn bộ giỏ</button>
               </>
