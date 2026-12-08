@@ -16,12 +16,71 @@ type Msg = { type: 'ok' | 'error'; text: string } | null;
 
 const BUCKET = 'product-images';
 const MAX_IMAGE = 5 * 1024 * 1024;
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const norm = (s: string) =>
   s.toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const toggle = (list: string[], id: string) =>
   list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 const errText = (e: unknown) => (e as { message?: string } | null)?.message || 'Có lỗi xảy ra';
+const extOf = (f: File) => (f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg');
+
+// Đường dẫn file trong bucket, suy ra từ link ảnh công khai
+function storagePath(url: string | null): string | null {
+  if (!url) return null;
+  const marker = `/${BUCKET}/`;
+  const i = url.indexOf(marker);
+  return i >= 0 ? decodeURIComponent(url.slice(i + marker.length).split('?')[0]) : null;
+}
+
+function useObjectUrl(file: File | null) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file) { setUrl(null); return; }
+    const u = URL.createObjectURL(file);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file]);
+  return url;
+}
+
+// Khung chọn ảnh: dán Ctrl+V (xử lý ở trang), kéo thả hoặc chọn file
+function ImageDrop({ file, preview, current, clearLabel, onPick, onClear }: {
+  file: File | null;
+  preview: string | null;
+  current?: string | null;
+  clearLabel: string;
+  onPick: (f: File | null | undefined) => void;
+  onClear: () => void;
+}) {
+  const shown = preview || current || null;
+  return (
+    <div
+      className="ad-drop"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => { e.preventDefault(); onPick(e.dataTransfer.files?.[0]); }}
+    >
+      {shown ? (
+        <div className="ad-drop-prev">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={shown} alt="Ảnh sản phẩm" />
+          <div className="ad-drop-meta">
+            <span>{file ? `Ảnh mới · ${Math.round(file.size / 1024).toLocaleString('vi-VN')} KB` : 'Ảnh hiện tại'}</span>
+            {file && <button type="button" className="btn secondary sm" onClick={onClear}>{clearLabel}</button>}
+          </div>
+        </div>
+      ) : null}
+      <p className="ad-drop-hint">
+        {shown ? 'Muốn đổi ảnh: ' : 'Sao chép ảnh rồi '}nhấn <strong>Ctrl + V</strong> để dán vào đây, hoặc kéo thả ảnh vào khung này.
+      </p>
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={(e) => { onPick(e.target.files?.[0]); e.target.value = ''; }}
+      />
+    </div>
+  );
+}
 
 export default function Products() {
   const supabase = getSupabase();
@@ -37,7 +96,6 @@ export default function Products() {
   const [desc, setDesc] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [image, setImage] = useState<File | null>(null);
-  const [fileKey, setFileKey] = useState(0);
   const [busy, setBusy] = useState(false);
 
   // form sửa
@@ -45,6 +103,7 @@ export default function Products() {
   const [editName, setEditName] = useState('');
   const [editPrice, setEditPrice] = useState('');
   const [editTags, setEditTags] = useState<string[]>([]);
+  const [editImage, setEditImage] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
   const tagName = useMemo(() => new Map(tags.map((t) => [t.id, t.name])), [tags]);
@@ -67,6 +126,41 @@ export default function Products() {
 
   useEffect(() => { load(); }, [load]);
 
+  const pickImage = useCallback((f: File | null | undefined, target: 'add' | 'edit') => {
+    if (!f) return;
+    if (!ALLOWED_TYPES.includes(f.type)) {
+      setMsg({ type: 'error', text: 'Chỉ nhận ảnh JPG, PNG hoặc WebP.' });
+      return;
+    }
+    setMsg(null);
+    if (target === 'add') setImage(f);
+    else setEditImage(f);
+  }, []);
+
+  const preview = useObjectUrl(image);
+  const editPreview = useObjectUrl(editImage);
+
+  // Dán ảnh bằng Ctrl+V: vào form sửa nếu đang sửa, không thì vào form thêm
+  useEffect(() => {
+    if (!showAdd && !editingId) return;
+    const target = editingId ? 'edit' : 'add';
+    const onPaste = (e: ClipboardEvent) => {
+      const cd = e.clipboardData;
+      if (!cd) return;
+      const file =
+        Array.from(cd.files).find((f) => f.type.startsWith('image/')) ||
+        Array.from(cd.items).find((i) => i.kind === 'file' && i.type.startsWith('image/'))?.getAsFile();
+      if (!file) return; // không có ảnh thì để trình duyệt dán chữ như bình thường
+      // Đang gõ trong ô nhập mà clipboard có cả chữ (copy từ Excel/Word...) thì ưu tiên dán chữ
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && cd.types.includes('text/plain')) return;
+      e.preventDefault();
+      pickImage(file, target);
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [showAdd, editingId, pickImage]);
+
   async function add(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -81,8 +175,7 @@ export default function Products() {
 
       let image_url: string | null = null;
       if (image) {
-        const ext = (image.name.split('.').pop() || 'jpg').toLowerCase();
-        uploadedPath = `products/${crypto.randomUUID()}.${ext}`;
+        uploadedPath = `products/${crypto.randomUUID()}.${extOf(image)}`;
         const { error: upErr } = await supabase.storage
           .from(BUCKET)
           .upload(uploadedPath, image, { upsert: false, contentType: image.type });
@@ -111,7 +204,7 @@ export default function Products() {
       if (e2) throw e2;
 
       setName(''); setPrice(''); setDesc('');
-      setSelected([]); setImage(null); setFileKey((k) => k + 1);
+      setSelected([]); setImage(null);
       setMsg({ type: 'ok', text: 'Đã thêm sản phẩm.' });
       await load();
     } catch (err) {
@@ -125,6 +218,9 @@ export default function Products() {
   }
 
   function startEdit(p: Product) {
+    setShowAdd(false);
+    setImage(null);
+    setEditImage(null);
     setEditingId(p.id);
     setEditName(p.name);
     setEditPrice(String(p.price));
@@ -138,12 +234,32 @@ export default function Products() {
     if (!editPrice.trim() || !Number.isFinite(priceNum) || priceNum < 0)
       return setMsg({ type: 'error', text: 'Giá bán không hợp lệ.' });
     if (!editTags.length) return setMsg({ type: 'error', text: 'Mỗi sản phẩm phải có ít nhất 1 hashtag.' });
+    if (editImage && editImage.size > MAX_IMAGE) return setMsg({ type: 'error', text: 'Ảnh tối đa 5MB.' });
 
     setSaving(true);
+    let uploadedPath: string | null = null;
+    let imageSaved = false;
     try {
-      if (newName !== p.name || priceNum !== p.price) {
-        const { error } = await supabase.from('products').update({ name: newName, price: priceNum }).eq('id', p.id);
+      const update: Record<string, unknown> = {};
+      if (newName !== p.name) update.name = newName;
+      if (priceNum !== p.price) update.price = priceNum;
+      if (editImage) {
+        uploadedPath = `products/${crypto.randomUUID()}.${extOf(editImage)}`;
+        const { error: upErr } = await supabase.storage
+          .from(BUCKET)
+          .upload(uploadedPath, editImage, { upsert: false, contentType: editImage.type });
+        if (upErr) throw upErr;
+        update.image_url = supabase.storage.from(BUCKET).getPublicUrl(uploadedPath).data.publicUrl;
+      }
+      if (Object.keys(update).length) {
+        const { error } = await supabase.from('products').update(update).eq('id', p.id);
         if (error) throw error;
+        if (editImage) {
+          imageSaved = true;
+          // Sản phẩm đã trỏ sang ảnh mới, xóa ảnh cũ để không tốn dung lượng
+          const oldPath = storagePath(p.image_url);
+          if (oldPath) await supabase.storage.from(BUCKET).remove([oldPath]);
+        }
       }
       const old = p.product_tags.map((x) => x.tag_id);
       const toAdd = editTags.filter((id) => !old.includes(id));
@@ -158,9 +274,12 @@ export default function Products() {
         if (error) throw error;
       }
       setEditingId(null);
+      setEditImage(null);
       setMsg({ type: 'ok', text: 'Đã lưu thay đổi.' });
       await load();
     } catch (err) {
+      // Chưa lưu được ảnh mới vào sản phẩm thì bỏ file vừa tải lên
+      if (uploadedPath && !imageSaved) await supabase.storage.from(BUCKET).remove([uploadedPath]);
       setMsg({ type: 'error', text: errText(err) });
     } finally {
       setSaving(false);
@@ -180,12 +299,8 @@ export default function Products() {
       setMsg({ type: 'error', text: error.message });
       return;
     }
-    const marker = `/${BUCKET}/`;
-    const i = p.image_url ? p.image_url.indexOf(marker) : -1;
-    if (p.image_url && i >= 0) {
-      const path = decodeURIComponent(p.image_url.slice(i + marker.length).split('?')[0]);
-      await supabase.storage.from(BUCKET).remove([path]);
-    }
+    const path = storagePath(p.image_url);
+    if (path) await supabase.storage.from(BUCKET).remove([path]);
     setMsg({ type: 'ok', text: 'Đã xóa sản phẩm.' });
     load();
   }
@@ -197,7 +312,7 @@ export default function Products() {
           <h1>Sản phẩm</h1>
           <p className="ad-sub" style={{ margin: 0 }}>{items.length} sản phẩm</p>
         </div>
-        <button className="btn" onClick={() => setShowAdd((v) => !v)}>
+        <button className="btn" onClick={() => { setShowAdd((v) => !v); setEditingId(null); setEditImage(null); }}>
           {showAdd ? 'Đóng' : '＋ Thêm sản phẩm'}
         </button>
       </div>
@@ -223,7 +338,13 @@ export default function Products() {
             </div>
             <div className="field">
               <label>Ảnh sản phẩm (JPG, PNG, WebP, tối đa 5MB)</label>
-              <input key={fileKey} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setImage(e.target.files?.[0] || null)} />
+              <ImageDrop
+                file={image}
+                preview={preview}
+                clearLabel="Xóa ảnh"
+                onPick={(f) => pickImage(f, 'add')}
+                onClear={() => setImage(null)}
+              />
             </div>
             <div className="field">
               <label>Hashtag * (chọn ít nhất 1)</label>
@@ -313,6 +434,17 @@ export default function Products() {
                           </div>
                         </div>
                         <div className="field">
+                          <label>Ảnh sản phẩm</label>
+                          <ImageDrop
+                            file={editImage}
+                            preview={editPreview}
+                            current={p.image_url}
+                            clearLabel="Giữ ảnh cũ"
+                            onPick={(f) => pickImage(f, 'edit')}
+                            onClear={() => setEditImage(null)}
+                          />
+                        </div>
+                        <div className="field">
                           <label>Hashtag (chọn ít nhất 1)</label>
                           <div className="ad-chips">
                             {tags.map((t) => (
@@ -329,7 +461,7 @@ export default function Products() {
                         </div>
                         <div className="row">
                           <button className="btn sm" disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu'}</button>
-                          <button type="button" className="btn secondary sm" onClick={() => setEditingId(null)}>Hủy</button>
+                          <button type="button" className="btn secondary sm" onClick={() => { setEditingId(null); setEditImage(null); }}>Hủy</button>
                         </div>
                       </form>
                     </td>
