@@ -12,6 +12,8 @@ export type ShopProduct = {
   price: number;
   image_url: string | null;
   created_at: string;
+  old_price: number | null;
+  price_updated_at: string | null;
   tags: string[];
 };
 
@@ -22,6 +24,9 @@ const NEW_DAYS = 7; // nhãn NEW chỉ hiện trong số ngày này kể từ l�
 
 const money = (n: number) => n.toLocaleString('vi-VN') + 'đ';
 const unit = (p: ShopProduct) => p.price;
+// Giá vừa đổi: 'up' = tăng, 'down' = giảm, null = chưa đổi
+const priceDir = (p: ShopProduct): 'up' | 'down' | null =>
+  p.old_price == null || p.old_price === p.price ? null : p.price > p.old_price ? 'up' : 'down';
 const norm = (s: string) =>
   s.toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
@@ -236,23 +241,41 @@ export default function Shop({
       <header className="gh-top">
         <div className="gh-stripe" />
         <div className="gh-top-inner">
-          <div className="gh-left">
-            <input
-              className="gh-search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm Gundam / sản phẩm..."
-              aria-label="Tìm sản phẩm"
-            />
-            <button className="gh-btn" onClick={() => setShowFilters((v) => !v)}>
-              {showFilters ? '✕ Đóng lọc' : 'Lọc nâng cao'}
-              {activeCount > 0 && <span className="badge">{activeCount}</span>}
-            </button>
+          <a className="gh-brand" href="/" aria-label="List Order">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="gh-logo" src="/logo.png" alt="" />
+            <span className="gh-title">List Order</span>
+          </a>
+
+          <div className="gh-searchwrap">
+            <div className="gh-searchrow">
+              <form
+                className="gh-searchbox"
+                role="search"
+                onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo({ top: 0 }); }}
+              >
+                <input
+                  className="gh-search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Tìm Gundam / sản phẩm..."
+                  aria-label="Tìm sản phẩm"
+                />
+                {search && (
+                  <button type="button" className="gh-clearq" aria-label="Xóa từ khóa" onClick={() => setSearch('')}>✕</button>
+                )}
+                <button type="submit" className="gh-searchbtn">Tìm kiếm</button>
+              </form>
+              <button className="gh-btn" onClick={() => setShowFilters((v) => !v)}>
+                {showFilters ? '✕ Đóng lọc' : 'Lọc nâng cao'}
+                {activeCount > 0 && <span className="badge">{activeCount}</span>}
+              </button>
+            </div>
+            <div className="gh-quick">
+              <span className="gh-count">{filtered.length} / {products.length} mẫu</span>
+            </div>
           </div>
-          <div className="gh-center">
-            <a className="gh-title" href="/">List Order</a>
-            <div className="gh-sub">Danh sách hàng &amp; giá · Đang hiển thị {filtered.length} / {products.length} mẫu</div>
-          </div>
+
           <div className="gh-right">
             <ThemeToggle />
             <AuthNav />
@@ -339,7 +362,15 @@ export default function Shop({
                     'Chưa có hình ảnh'
                   )}
                 </div>
-                <div className="gh-price">{money(unit(p))}</div>
+                <div className="gh-pricebox">
+                  {priceDir(p) && <div className="gh-old">{money(p.old_price as number)}</div>}
+                  <div className="gh-price">
+                    {money(unit(p))}
+                    {priceDir(p) && (
+                      <span className={`gh-dir ${priceDir(p)}`}>{priceDir(p) === 'up' ? 'tăng' : 'giảm'}</span>
+                    )}
+                  </div>
+                </div>
                 <h3 className="gh-name">{p.name}</h3>
                 <div className="gh-tags">
                   {p.tags.map((t) => (
@@ -354,7 +385,10 @@ export default function Shop({
                     </button>
                   ))}
                 </div>
-                <div className="gh-time">Đăng {fmtTime(p.created_at)}</div>
+                <div className="gh-time">
+                  Đăng {fmtTime(p.created_at)}
+                  {priceDir(p) && p.price_updated_at && <><br />Đổi giá {fmtTime(p.price_updated_at)}</>}
+                </div>
                 <button className="gh-add" onClick={() => addToCart(p)}>
                   {inCart ? `Thêm nữa (${inCart})` : '+ Thêm vào giỏ'}
                 </button>

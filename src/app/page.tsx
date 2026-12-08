@@ -3,10 +3,11 @@ import Shop, { type ShopProduct } from '@/components/Shop';
 
 export const dynamic = 'force-dynamic';
 
-async function fetchProducts(tagCols: string): Promise<any> {
+async function fetchProducts(tagCols: string, priceCols: boolean): Promise<any> {
+  const extra = priceCols ? ',old_price,price_updated_at' : '';
   return getSupabase()
     .from('products')
-    .select(`id,name,description,price,image_url,created_at,product_tags(tags(${tagCols}))`)
+    .select(`id,name,description,price,image_url,created_at${extra},product_tags(tags(${tagCols}))`)
     .eq('is_active', true)
     .order('created_at', { ascending: false });
 }
@@ -17,9 +18,12 @@ export default async function Home() {
   let failed = false;
 
   try {
-    let res = await fetchProducts('name,group_name');
-    // Chưa chạy SQL thêm cột group_name thì vẫn hiển thị bình thường (không chia nhóm)
-    if (res.error) res = await fetchProducts('name');
+    // Thiếu cột group_name hoặc old_price/price_updated_at (chưa chạy SQL) thì vẫn hiển thị bình thường
+    let res: any = null;
+    for (const [cols, withPrice] of [['name,group_name', true], ['name', true], ['name,group_name', false], ['name', false]] as const) {
+      res = await fetchProducts(cols, withPrice);
+      if (!res.error) break;
+    }
     if (res.error) throw res.error;
 
     products = (res.data || []).map((p: any) => {
@@ -36,6 +40,8 @@ export default async function Home() {
         price: Number(p.price),
         image_url: p.image_url,
         created_at: p.created_at,
+        old_price: p.old_price == null ? null : Number(p.old_price),
+        price_updated_at: p.price_updated_at ?? null,
         tags,
       };
     });
