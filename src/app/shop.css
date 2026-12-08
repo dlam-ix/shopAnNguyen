@@ -98,3 +98,51 @@ html[data-theme='dark'] .gh-title{color:#8fb0ff}
 html[data-theme='dark'] .gh-lb-box{background:#161e2e;color:#e6eaf2}
 html[data-theme='dark'] .gh-lb-box figcaption span{color:#9aa5b8}
 html[data-theme='dark'] .gh-lb-close{background:#161e2e;color:#e6eaf2}
+
+
+/* ---------- v3: header kiểu Goofish (logo trái, thanh tìm kiếm giữa) ---------- */
+.gh-top-inner{grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center;padding:10px 20px}
+.gh-brand{display:flex;align-items:center;gap:10px}
+.gh-logo{height:52px;width:52px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid var(--blue);flex:none}
+.gh-brand .gh-title{font-size:clamp(22px,2.4vw,30px)}
+.gh-searchwrap{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:860px;width:100%;margin:0 auto}
+.gh-searchrow{display:flex;gap:8px;align-items:center}
+.gh-searchbox{flex:1;min-width:0;display:flex;align-items:center;border:2.5px solid var(--blue);border-radius:999px;background:#fff;padding:3px 3px 3px 16px}
+.gh-searchbox .gh-search{flex:1;min-width:0;max-width:none;border:0;border-radius:0;padding:8px 4px;background:transparent;font-size:14px}
+.gh-clearq{border:0;background:none;color:#94a3b8;cursor:pointer;font-size:14px;padding:4px 8px}
+.gh-clearq:hover{color:var(--red)}
+.gh-searchbtn{border:0;border-radius:999px;background:var(--blue);color:#fff;font:600 13px 'Oswald',sans-serif;letter-spacing:.8px;text-transform:uppercase;padding:9px 20px;cursor:pointer;white-space:nowrap}
+.gh-searchrow .gh-btn{border-radius:999px;padding:11px 18px}
+.gh-quick{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:0 16px;font-size:13px;color:#475569}
+.gh-quickitem{border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer}
+.gh-quickitem:hover{color:var(--blue)}
+.gh-quickitem.on{color:var(--blue);font-weight:700;text-decoration:underline}
+.gh-count{margin-left:auto;font-size:12px;color:#64748b}
+
+html[data-theme='dark'] .gh-searchbox{background:#0f1624;border-color:#3b5bdb}
+html[data-theme='dark'] .gh-logo{background:#0f1624}
+html[data-theme='dark'] .gh-quick,
+html[data-theme='dark'] .gh-count{color:#9aa5b8}
+
+@media(max-width:900px){
+  .gh-top-inner{grid-template-columns:1fr auto;gap:10px 12px;padding:10px 12px}
+  .gh-searchwrap{order:3;grid-column:1/-1;max-width:none}
+  .gh-right{justify-content:flex-end}
+  .gh-logo{height:42px;width:42px}
+}
+@media(max-width:520px){
+  .gh-searchrow{flex-wrap:wrap}
+  .gh-searchrow .gh-btn{width:100%}
+  .gh-quick{padding:0 6px}
+}
+
+
+/* ---------- v4: giá cũ gạch ngang + nhãn tăng/giảm ---------- */
+.gh-pricebox{margin-top:8px;display:flex;flex-direction:column;align-items:center}
+.gh-pricebox .gh-price{margin-top:0}
+.gh-pricebox .gh-old{margin:0;font-size:13px}
+.gh-dir{display:inline-block;margin-left:6px;vertical-align:middle;padding:1px 6px;border-radius:3px;font:600 11px/1.5 'DM Sans',sans-serif;letter-spacing:0;text-transform:none}
+.gh-dir.up{background:#fee2e2;color:#b91c1c}
+.gh-dir.down{background:#dcfce7;color:#15803d}
+html[data-theme='dark'] .gh-dir.up{background:#3b1519;color:#fca5a5}
+html[data-theme='dark'] .gh-dir.down{background:#12301f;color:#7fdc9f}
