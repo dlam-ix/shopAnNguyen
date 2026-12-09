@@ -1,11 +1,11 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import AuthNav from '@/components/AuthNav';
 import { getSupabase } from '@/lib/supabase';
 import ThemeToggle from '@/components/ThemeToggle';
 import { fmtTime, money, norm, tagStyle } from '@/lib/format';
 import { buildQuery, parseQuery, type DealKey, type ShopQuery, type SortKey } from '@/lib/shopQuery';
-import { CONTACT_URL, SHOP_INFO, contactLink } from '@/lib/shopInfo';
+import { CONTACTS, SHOP_INFO, contactLink } from '@/lib/shopInfo';
 import '@/app/shop.css';
 
 export type ShopProduct = {
@@ -24,6 +24,8 @@ export type ShopProduct = {
 const CART_KEY = 'list-order-cart';
 const NEW_DAYS = 7; // nhãn NEW chỉ hiện trong số ngày này kể từ lúc admin đăng
 const PAGE_SIZE = 35;
+const HERO_N = 4; // số sản phẩm mỗi khung "Mới lên kệ" / "Giảm giá"
+const HERO_TAG_ROWS = 8; // số hàng tag ở cột bên trái (mỗi hàng 3 tag)
 const unit = (p: ShopProduct) => p.price;
 // Giá vừa đổi: 'up' = tăng, 'down' = giảm, null = chưa đổi
 const priceDir = (p: ShopProduct): 'up' | 'down' | null =>
@@ -296,8 +298,53 @@ export default function Shop({
   const toggleTag = (t: string) =>
     setSelTags((old) => (old.includes(t) ? old.filter((x) => x !== t) : [...old, t]));
 
+  // ---------- khu nổi bật đầu trang: tag nhiều sản phẩm nhất + mới lên kệ + giảm giá ----------
+  const showHero = !hasFilter && curPage === 1 && products.length > 0;
+  const tagRows = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const p of products) for (const t of p.tags) counts[t] = (counts[t] || 0) + 1;
+    const top = Object.entries(counts)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'vi'))
+      .slice(0, HERO_TAG_ROWS * 3)
+      .map(([t, n]) => ({ t, n }));
+    const rows: { t: string; n: number }[][] = [];
+    for (let i = 0; i < top.length; i += 3) rows.push(top.slice(i, i + 3));
+    return rows;
+  }, [products]);
+  const heroSale = useMemo(
+    () =>
+      products
+        .filter((p) => priceDir(p) === 'down')
+        .sort((a, b) => new Date(b.price_updated_at ?? 0).getTime() - new Date(a.price_updated_at ?? 0).getTime())
+        .slice(0, HERO_N),
+    [products],
+  );
+  // Không có hàng giảm giá thì khung "Mới lên kệ" chiếm cả chiều ngang và hiện nhiều sản phẩm hơn
+  const heroNew = useMemo(
+    () =>
+      [...products]
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .slice(0, heroSale.length ? HERO_N : HERO_N * 2),
+    [products, heroSale.length],
+  );
+  const heroItem = (p: ShopProduct) => (
+    <button key={p.id} className="gh-hi" onClick={() => setDetail(p)} title={p.name}>
+      <span className="gh-hi-img">
+        {p.image_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={p.image_url} alt="" loading="lazy" />
+        ) : (
+          <span className="muted">Chưa có ảnh</span>
+        )}
+      </span>
+      <span className="gh-hi-price">{money(unit(p))}</span>
+      {priceDir(p) === 'down' && <span className="gh-hi-old">{money(p.old_price as number)}</span>}
+      <span className="gh-hi-name">{p.name}</span>
+    </button>
+  );
+
   const info = SHOP_INFO;
-  const hasInfo = !!(info.zalo || info.facebook || info.phone || info.address || info.hours || info.shipping || info.payment || CONTACT_URL);
+  const hasInfo = !!(info.zalo || info.facebook || info.phone || info.address || info.hours || info.shipping || info.payment || CONTACTS.length);
 
   return (
     <div className="gh">
@@ -437,6 +484,65 @@ export default function Shop({
           </div>
         )}
 
+        {showHero && (
+          <section className="gh-hero" aria-label="Nổi bật">
+            {tagRows.length > 0 && (
+              <nav className="gh-hero-side" aria-label="Tag nhiều sản phẩm nhất">
+                <div className="gh-side-title">Tag nhiều sản phẩm nhất</div>
+                {tagRows.map((row, i) => (
+                  <div className="gh-cat-row" key={i}>
+                    <span className="gh-cat-dot" style={tagStyle(row[0].t)} />
+                    {row.map(({ t, n }, j) => (
+                      <Fragment key={t}>
+                        {j > 0 && <span className="gh-cat-sep">/</span>}
+                        <button
+                          className="gh-cat-tag"
+                          title={`${n} sản phẩm`}
+                          onClick={() => { setSelTags([t]); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                        >
+                          {t}
+                        </button>
+                      </Fragment>
+                    ))}
+                  </div>
+                ))}
+              </nav>
+            )}
+
+            <div className={`gh-hero-main ${heroSale.length ? 'two' : ''}`}>
+              <div className="gh-hp new">
+                <div className="gh-hp-head">
+                  <div>
+                    <h2>Mới lên kệ</h2>
+                    <p>Hàng vừa được đăng gần đây</p>
+                  </div>
+                  <button className="gh-hp-more" onClick={() => document.getElementById('gh-all')?.scrollIntoView({ behavior: 'smooth' })}>
+                    Xem tất cả ›
+                  </button>
+                </div>
+                <div className="gh-hp-items">{heroNew.map(heroItem)}</div>
+              </div>
+
+              {heroSale.length > 0 && (
+                <div className="gh-hp sale">
+                  <div className="gh-hp-head">
+                    <div>
+                      <h2>Giảm giá</h2>
+                      <p>Shop vừa hạ giá những món này</p>
+                    </div>
+                    <button className="gh-hp-more" onClick={() => { setDeal('down'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+                      Xem tất cả ›
+                    </button>
+                  </div>
+                  <div className="gh-hp-items">{heroSale.map(heroItem)}</div>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {showHero && <h2 className="gh-all" id="gh-all">Tất cả sản phẩm</h2>}
+
         {hasFilter && (
           <div className="gh-active" aria-label="Bộ lọc đang bật">
             {search && (
@@ -552,15 +658,15 @@ export default function Shop({
       <footer className="gh-footer">
         {hasInfo && (
           <div className="gh-foot-info">
-            {(info.zalo || info.facebook || info.phone || CONTACT_URL) && (
+            {(info.zalo || info.facebook || info.phone || CONTACTS.length > 0) && (
               <div>
                 <h5>Liên hệ</h5>
                 {info.zalo && <a href={info.zalo} target="_blank" rel="noopener noreferrer">Zalo</a>}
                 {info.facebook && <a href={info.facebook} target="_blank" rel="noopener noreferrer">Facebook</a>}
                 {info.phone && <a href={`tel:${info.phone.replace(/\s/g, '')}`}>{info.phone}</a>}
-                {CONTACT_URL && !info.zalo && !info.facebook && (
-                  <a href={CONTACT_URL} target="_blank" rel="noopener noreferrer">Nhắn shop</a>
-                )}
+                {!info.zalo && !info.facebook && CONTACTS.map((c) => (
+                  <a key={c.url} href={c.url} target="_blank" rel="noopener noreferrer">{c.label}</a>
+                ))}
               </div>
             )}
             {(info.address || info.hours) && (
@@ -675,17 +781,21 @@ export default function Shop({
                   <strong>{money(total)}</strong>
                 </div>
                 <p className="cartnote">Giá có thể thay đổi, shop sẽ xác nhận lại trước khi chốt đơn.</p>
-                {CONTACT_URL ? (
-                  <a
-                    className="btn"
-                    style={{ width: '100%' }}
-                    href={contactLink(orderText()) ?? CONTACT_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={copyOrder}
-                  >
-                    Nhắn shop với danh sách này
-                  </a>
+                {CONTACTS.length ? (
+                  <div className="cartcontacts">
+                    {CONTACTS.map((c, i) => (
+                      <a
+                        key={c.url}
+                        className={`btn ${i > 0 ? 'secondary' : ''}`}
+                        href={contactLink(c.url, orderText())}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={copyOrder}
+                      >
+                        {c.label}
+                      </a>
+                    ))}
+                  </div>
                 ) : (
                   <button className="btn" style={{ width: '100%' }} onClick={copyOrder}>
                     Sao chép danh sách để gửi shop

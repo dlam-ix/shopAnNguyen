@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 import { fmtTime, money, tagStyle } from '@/lib/format';
-import { contactLink } from '@/lib/shopInfo';
+import { CONTACTS, contactLink } from '@/lib/shopInfo';
 import '@/app/shop.css';
 
 export const dynamic = 'force-dynamic';
@@ -53,7 +53,7 @@ export default async function ProductPage({ params }: { params: Params }) {
   if (!p) notFound();
 
   const dir = p.old_price == null || p.old_price === p.price ? null : p.price > p.old_price ? 'up' : 'down';
-  const link = contactLink(`Chào shop, mình muốn hỏi mua: ${p.name} - ${money(p.price)}`);
+  const text = `Chào shop, mình muốn hỏi mua: ${p.name} - ${money(p.price)}`;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -112,7 +112,17 @@ export default async function ProductPage({ params }: { params: Params }) {
               )}
             </ul>
             <div className="gh-detail-actions">
-              {link && <a className="gh-add gh-linkbtn" href={link} target="_blank" rel="noopener noreferrer">Nhắn shop mua món này</a>}
+              {CONTACTS.map((c, i) => (
+                <a
+                  key={c.url}
+                  className={`${i === 0 ? 'gh-add' : 'gh-share'} gh-linkbtn`}
+                  href={contactLink(c.url, text)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {c.label}
+                </a>
+              ))}
               <a className="gh-share gh-linkbtn" href="/">Xem thêm sản phẩm</a>
             </div>
           </div>
