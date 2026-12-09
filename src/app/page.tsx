@@ -1,18 +1,33 @@
+import { Suspense } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import Shop, { type ShopProduct } from '@/components/Shop';
+import ShopSkeleton from '@/components/ShopSkeleton';
+import { parseQuery } from '@/lib/shopQuery';
 
 export const dynamic = 'force-dynamic';
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 async function fetchProducts(tagCols: string, priceCols: boolean): Promise<any> {
   const extra = priceCols ? ',old_price,price_updated_at' : '';
   return getSupabase()
     .from('products')
-    .select(`id,name,description,price,image_url,created_at${extra},product_tags(tags(${tagCols}))`)
+    .select(`id,name,slug,description,price,image_url,created_at${extra},product_tags(tags(${tagCols}))`)
     .eq('is_active', true)
     .order('created_at', { ascending: false });
 }
 
-export default async function Home() {
+export default function Home({ searchParams }: { searchParams: SearchParams }) {
+  // Suspense: hiện khung xám ngay, sản phẩm đổ vào khi lấy xong dữ liệu
+  return (
+    <Suspense fallback={<ShopSkeleton />}>
+      <ShopData searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function ShopData({ searchParams }: { searchParams: SearchParams }) {
+  const initial = parseQuery(await searchParams);
   let products: ShopProduct[] = [];
   let tagList: { name: string; group: string | null }[] = [];
   let failed = false;
@@ -36,6 +51,7 @@ export default async function Home() {
       return {
         id: p.id,
         name: p.name,
+        slug: p.slug,
         description: p.description,
         price: Number(p.price),
         image_url: p.image_url,
@@ -60,5 +76,5 @@ export default async function Home() {
     console.error('TAGS ERROR:', e?.message ?? e);
   }
 
-  return <Shop products={products} failed={failed} tagList={tagList} />;
+  return <Shop products={products} failed={failed} tagList={tagList} initial={initial} />;
 }
