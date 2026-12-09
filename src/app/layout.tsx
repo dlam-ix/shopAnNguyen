@@ -7,7 +7,8 @@ export const metadata: Metadata = {
 };
 
 // Chạy trước khi trang hiện ra để không bị nháy sáng khi người dùng đã chọn giao diện tối
-const themeScript = `try{if(localStorage.getItem('theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}`;
+// Khách chưa chọn giao diện thì theo cài đặt sáng/tối của thiết bị
+const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark')}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -23,6 +23,26 @@ const norm = (s: string) =>
 const toggle = (list: string[], id: string) =>
   list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 const errText = (e: unknown) => (e as { message?: string } | null)?.message || 'Có lỗi xảy ra';
+// Thu nhỏ ảnh còn tối đa 1000px và lưu WebP, ảnh nhẹ đi nhiều lần mà nhìn gần như không đổi
+const MAX_SIDE = 1000;
+async function compressImage(file: File): Promise<File> {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * scale));
+  const h = Math.max(1, Math.round(bmp.height * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return file;
+  ctx.drawImage(bmp, 0, 0, w, h);
+  bmp.close?.();
+  const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, 'image/webp', 0.85));
+  if (!blob || blob.size >= file.size) return file; // không nhẹ hơn thì giữ ảnh gốc
+  const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
+  return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.' + ext, { type: blob.type });
+}
+
 const extOf = (f: File) => (f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg');
 
 // Đường dẫn file trong bucket, suy ra từ link ảnh công khai
@@ -126,15 +146,25 @@ export default function Products() {
 
   useEffect(() => { load(); }, [load]);
 
-  const pickImage = useCallback((f: File | null | undefined, target: 'add' | 'edit') => {
+  const pickImage = useCallback(async (f: File | null | undefined, target: 'add' | 'edit') => {
     if (!f) return;
     if (!ALLOWED_TYPES.includes(f.type)) {
       setMsg({ type: 'error', text: 'Chỉ nhận ảnh JPG, PNG hoặc WebP.' });
       return;
     }
     setMsg(null);
-    if (target === 'add') setImage(f);
-    else setEditImage(f);
+    let file = f;
+    try {
+      file = await compressImage(f);
+    } catch {
+      /* không nén được thì dùng ảnh gốc */
+    }
+    if (file !== f && file.size < f.size * 0.8) {
+      const kb = (n: number) => Math.round(n / 1024).toLocaleString('vi-VN');
+      setMsg({ type: 'ok', text: `Đã nén ảnh: ${kb(f.size)} KB → ${kb(file.size)} KB.` });
+    }
+    if (target === 'add') setImage(file);
+    else setEditImage(file);
   }, []);
 
   const preview = useObjectUrl(image);
