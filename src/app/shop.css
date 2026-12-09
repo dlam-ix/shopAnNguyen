@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&display=swap');
 
 .gh{--blue:#1d4ed8;--red:#dc2626;--line:#dfe3ea;background:#fff;min-height:100vh;color:#172033}
 .gh button{font-family:inherit}
@@ -8,51 +8,51 @@
 .gh-stripe{height:4px;background:linear-gradient(90deg,#1d4ed8 25%,#16a34a 25% 50%,#facc15 50% 75%,#dc2626 75%)}
 .gh-top-inner{max-width:1680px;margin:auto;padding:10px 16px;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
 .gh-left{display:flex;gap:8px;align-items:center}
-.gh-search{flex:1;min-width:120px;max-width:300px;border:2px solid var(--blue);border-radius:4px;padding:8px 10px;font:600 13px 'Oswald',sans-serif;letter-spacing:.4px;text-transform:uppercase;outline:none}
+.gh-search{flex:1;min-width:120px;max-width:300px;border:2px solid var(--blue);border-radius:4px;padding:8px 10px;font:600 15px var(--font-head);letter-spacing:.4px;text-transform:uppercase;outline:none}
 .gh-search::placeholder{color:#94a3b8}
-.gh-btn{position:relative;border:0;border-radius:4px;background:var(--blue);color:#fff;font:600 13px 'Oswald',sans-serif;letter-spacing:.8px;text-transform:uppercase;padding:9px 14px;cursor:pointer;white-space:nowrap}
+.gh-btn{position:relative;border:0;border-radius:4px;background:var(--blue);color:#fff;font:600 15px var(--font-head);letter-spacing:.8px;text-transform:uppercase;padding:9px 14px;cursor:pointer;white-space:nowrap}
 .gh-btn .badge{margin-left:6px}
 .gh-center{text-align:center}
-.gh-title{display:block;font:700 clamp(24px,3.2vw,38px)/1 'Oswald',sans-serif;letter-spacing:1.5px;color:var(--blue);text-transform:uppercase}
-.gh-sub{font-size:12px;color:#475569;margin-top:5px}
-.gh-right{display:flex;justify-content:flex-end;align-items:center;gap:12px;font-size:13px;font-weight:600}
+.gh-title{display:block;font:700 clamp(27px,3.4vw,42px)/1 var(--font-head);letter-spacing:1.5px;color:var(--blue);text-transform:uppercase}
+.gh-sub{font-size:14px;color:#475569;margin-top:5px}
+.gh-right{display:flex;justify-content:flex-end;align-items:center;gap:12px;font-size:15px;font-weight:600}
 .gh-right .navuser{max-width:150px}
-.gh-cartbtn{background:#111a2e;color:#fff;border:0;border-radius:4px;font:600 13px 'Oswald',sans-serif;letter-spacing:.8px;text-transform:uppercase;padding:9px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.gh-cartbtn{background:#111a2e;color:#fff;border:0;border-radius:4px;font:600 15px var(--font-head);letter-spacing:.8px;text-transform:uppercase;padding:9px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
 
 /* ---------- bảng lọc nâng cao ---------- */
 .gh-panel{background:#f8fafc;border-bottom:1px solid var(--line)}
 .gh-panel-inner{max-width:1680px;margin:auto;padding:16px;display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
-.gh-fcol h4{display:inline-block;margin:0 0 8px;font:700 12px 'Oswald',sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--blue);border-bottom:2px solid var(--blue);padding-bottom:3px}
+.gh-fcol h4{display:inline-block;margin:0 0 8px;font:700 14px var(--font-head);letter-spacing:1px;text-transform:uppercase;color:var(--blue);border-bottom:2px solid var(--blue);padding-bottom:3px}
 .gh-fcol input[type=number],.gh-fcol select{display:block;width:150px;margin-bottom:6px;border:1px solid #cbd5e1;border-radius:4px;padding:6px 8px;font:inherit;background:#fff}
-.gh-check{display:flex;align-items:center;gap:6px;margin:5px 0;font:600 13px 'Oswald',sans-serif;letter-spacing:.4px;text-transform:uppercase;cursor:pointer}
+.gh-check{display:flex;align-items:center;gap:6px;margin:5px 0;font:600 15px var(--font-head);letter-spacing:.4px;text-transform:uppercase;cursor:pointer}
 .gh-fbox{display:flex;flex-wrap:wrap;gap:6px;max-width:560px;border:1px dashed #94a3b8;border-radius:6px;padding:8px}
-.gh-chip{border:0;border-radius:3px;padding:5px 11px;font:700 13px/1.2 'Oswald',sans-serif;letter-spacing:.4px;text-transform:uppercase;cursor:pointer}
-.gh-chip i{font-style:normal;font-weight:500;font-size:11px;opacity:.75;margin-left:6px}
+.gh-chip{border:0;border-radius:3px;padding:5px 11px;font:700 15px/1.2 var(--font-head);letter-spacing:.4px;text-transform:uppercase;cursor:pointer}
+.gh-chip i{font-style:normal;font-weight:500;font-size:13px;opacity:.75;margin-left:6px}
 .gh-chip.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--c)}
 .gh-chip:disabled{opacity:.28;cursor:not-allowed}
-.gh-clear{align-self:flex-end;border:0;background:none;color:var(--red);font:700 13px 'Oswald',sans-serif;letter-spacing:.6px;text-transform:uppercase;cursor:pointer}
-.gh-hint{width:100%;font-size:12px;color:#475569}
+.gh-clear{align-self:flex-end;border:0;background:none;color:var(--red);font:700 15px var(--font-head);letter-spacing:.6px;text-transform:uppercase;cursor:pointer}
+.gh-hint{width:100%;font-size:14px;color:#475569}
 
 /* ---------- lưới sản phẩm ---------- */
 .gh-main{max-width:1680px;margin:auto;padding:16px}
 .gh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px}
 .gh-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
 .gh-card.sale{border-color:#fb923c;box-shadow:0 0 0 1px #fb923c,0 6px 18px rgba(251,146,60,.35)}
-.gh-img{width:100%;height:150px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#94a3b8}
+.gh-img{width:100%;height:150px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#94a3b8}
 .gh-img img{max-width:100%;max-height:100%;object-fit:contain}
 .gh-card.out .gh-img{filter:grayscale(1);opacity:.45}
-.gh-price{margin-top:8px;font:700 20px 'Oswald',sans-serif;color:var(--red)}
-.gh-old{font-size:12px;color:#94a3b8;text-decoration:line-through;margin-top:-2px}
-.gh-name{margin:4px 0 8px;min-height:3.9em;font:600 13.5px/1.3 'Oswald',sans-serif;letter-spacing:.2px;text-transform:uppercase;display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.gh-price{margin-top:8px;font:700 23px var(--font-head);color:var(--red)}
+.gh-old{font-size:14px;color:#94a3b8;text-decoration:line-through;margin-top:-2px}
+.gh-name{margin:4px 0 8px;min-height:3.9em;font:600 16px/1.3 var(--font-head);letter-spacing:.2px;text-transform:uppercase;display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .gh-tags{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:8px}
-.gh-tag{border:0;border-radius:3px;padding:2px 8px;font:700 11px/1.6 'Oswald',sans-serif;letter-spacing:.4px;text-transform:uppercase;cursor:pointer}
+.gh-tag{border:0;border-radius:3px;padding:2px 8px;font:700 13px/1.6 var(--font-head);letter-spacing:.4px;text-transform:uppercase;cursor:pointer}
 .gh-tag.on{box-shadow:0 0 0 2px #fff,0 0 0 3px var(--c)}
-.gh-stock{font-size:11px;color:#64748b;margin-bottom:8px}
-.gh-add{margin-top:auto;width:100%;border:0;border-radius:4px;background:var(--blue);color:#fff;font:600 13px 'Oswald',sans-serif;letter-spacing:.8px;text-transform:uppercase;padding:8px;cursor:pointer}
+.gh-stock{font-size:13px;color:#64748b;margin-bottom:8px}
+.gh-add{margin-top:auto;width:100%;border:0;border-radius:4px;background:var(--blue);color:#fff;font:600 15px var(--font-head);letter-spacing:.8px;text-transform:uppercase;padding:8px;cursor:pointer}
 .gh-add:disabled{background:#cbd5e1;cursor:not-allowed}
-.gh-ribbon{position:absolute;top:8px;left:-6px;z-index:2;background:linear-gradient(#ff9d3c,#ff6a00);color:#fff;font:700 12px/1 'Oswald',sans-serif;letter-spacing:.6px;padding:5px 10px;border-radius:3px;transform:rotate(-6deg);box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.gh-ribbon{position:absolute;top:8px;left:-6px;z-index:2;background:linear-gradient(#ff9d3c,#ff6a00);color:#fff;font:700 14px/1 var(--font-head);letter-spacing:.6px;padding:5px 10px;border-radius:3px;transform:rotate(-6deg);box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .gh-ribbon.sale{background:linear-gradient(#ef4444,#b91c1c)}
-.gh-soldout{position:absolute;top:72px;left:50%;transform:translateX(-50%) rotate(-8deg);background:#111827;color:#fff;font:700 13px 'Oswald',sans-serif;letter-spacing:1px;padding:4px 12px;border-radius:3px;white-space:nowrap}
+.gh-soldout{position:absolute;top:72px;left:50%;transform:translateX(-50%) rotate(-8deg);background:#111827;color:#fff;font:700 15px var(--font-head);letter-spacing:1px;padding:4px 12px;border-radius:3px;white-space:nowrap}
 
 @media(max-width:900px){
   .gh-top-inner{grid-template-columns:1fr}
@@ -67,14 +67,14 @@
 }
 
 /* ---------- logo, giờ đăng, phóng to ảnh ---------- */
-.gh-time{font-size:11px;color:#64748b;margin-bottom:8px}
+.gh-time{font-size:13px;color:#64748b;margin-bottom:8px}
 .gh-imgbtn{border:0;background:none;padding:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:zoom-in}
 .gh-lightbox{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.85);display:flex;align-items:center;justify-content:center;padding:20px}
 .gh-lb-box{margin:0;max-width:min(900px,100%);max-height:100%;display:flex;flex-direction:column;align-items:center;gap:10px;background:#fff;border-radius:8px;padding:12px}
 .gh-lb-box img{max-width:100%;max-height:calc(100vh - 150px);object-fit:contain}
-.gh-lb-box figcaption{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-family:'Oswald',sans-serif;letter-spacing:.3px}
-.gh-lb-box figcaption span{font-size:13px;color:#475569}
-.gh-lb-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:#111827;font-size:18px;cursor:pointer}
+.gh-lb-box figcaption{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-family:var(--font-head);letter-spacing:.3px}
+.gh-lb-box figcaption span{font-size:15px;color:#475569}
+.gh-lb-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:#111827;font-size:21px;cursor:pointer}
 
 /* ---------- giao diện tối (trang cửa hàng) ---------- */
 html[data-theme='dark'] .gh{--blue:#6d97ff;--red:#f87171;--line:#2a3447;background:#0d1320;color:#e6eaf2}
@@ -104,20 +104,20 @@ html[data-theme='dark'] .gh-lb-close{background:#161e2e;color:#e6eaf2}
 .gh-top-inner{grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center;padding:10px 20px}
 .gh-brand{display:flex;align-items:center;gap:10px}
 .gh-logo{height:52px;width:52px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid var(--blue);flex:none}
-.gh-brand .gh-title{font-size:clamp(22px,2.4vw,30px)}
+.gh-brand .gh-title{font-size:clamp(25px,2.6vw,34px)}
 .gh-searchwrap{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:860px;width:100%;margin:0 auto}
 .gh-searchrow{display:flex;gap:8px;align-items:center}
 .gh-searchbox{flex:1;min-width:0;display:flex;align-items:center;border:2.5px solid var(--blue);border-radius:999px;background:#fff;padding:3px 3px 3px 16px}
-.gh-searchbox .gh-search{flex:1;min-width:0;max-width:none;border:0;border-radius:0;padding:8px 4px;background:transparent;font-size:14px}
-.gh-clearq{border:0;background:none;color:#94a3b8;cursor:pointer;font-size:14px;padding:4px 8px}
+.gh-searchbox .gh-search{flex:1;min-width:0;max-width:none;border:0;border-radius:0;padding:8px 4px;background:transparent;font-size:16px}
+.gh-clearq{border:0;background:none;color:#94a3b8;cursor:pointer;font-size:16px;padding:4px 8px}
 .gh-clearq:hover{color:var(--red)}
-.gh-searchbtn{border:0;border-radius:999px;background:var(--blue);color:#fff;font:600 13px 'Oswald',sans-serif;letter-spacing:.8px;text-transform:uppercase;padding:9px 20px;cursor:pointer;white-space:nowrap}
+.gh-searchbtn{border:0;border-radius:999px;background:var(--blue);color:#fff;font:600 15px var(--font-head);letter-spacing:.8px;text-transform:uppercase;padding:9px 20px;cursor:pointer;white-space:nowrap}
 .gh-searchrow .gh-btn{border-radius:999px;padding:11px 18px}
-.gh-quick{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:0 16px;font-size:13px;color:#475569}
+.gh-quick{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:0 16px;font-size:15px;color:#475569}
 .gh-quickitem{border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer}
 .gh-quickitem:hover{color:var(--blue)}
 .gh-quickitem.on{color:var(--blue);font-weight:700;text-decoration:underline}
-.gh-count{margin-left:auto;font-size:12px;color:#64748b}
+.gh-count{margin-left:auto;font-size:14px;color:#64748b}
 
 html[data-theme='dark'] .gh-searchbox{background:#0f1624;border-color:#3b5bdb}
 html[data-theme='dark'] .gh-logo{background:#0f1624}
@@ -140,9 +140,49 @@ html[data-theme='dark'] .gh-count{color:#9aa5b8}
 /* ---------- v4: giá cũ gạch ngang + nhãn tăng/giảm ---------- */
 .gh-pricebox{margin-top:8px;display:flex;flex-direction:column;align-items:center}
 .gh-pricebox .gh-price{margin-top:0}
-.gh-pricebox .gh-old{margin:0;font-size:13px}
-.gh-dir{display:inline-block;margin-left:6px;vertical-align:middle;padding:1px 6px;border-radius:3px;font:600 11px/1.5 'DM Sans',sans-serif;letter-spacing:0;text-transform:none}
+.gh-pricebox .gh-old{margin:0;font-size:15px}
+.gh-dir{display:inline-block;margin-left:6px;vertical-align:middle;padding:1px 6px;border-radius:3px;font:600 13px/1.5 var(--font-body);letter-spacing:0;text-transform:none}
 .gh-dir.up{background:#fee2e2;color:#b91c1c}
 .gh-dir.down{background:#dcfce7;color:#15803d}
 html[data-theme='dark'] .gh-dir.up{background:#3b1519;color:#fca5a5}
 html[data-theme='dark'] .gh-dir.down{background:#12301f;color:#7fdc9f}
+
+
+/* ---------- v6: phân trang ---------- */
+.gh-pager{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:24px 0 8px}
+.gh-pg{min-width:40px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:#fff;color:inherit;font:600 16px var(--font-head);letter-spacing:.4px;cursor:pointer}
+.gh-pg:hover:not(:disabled):not(.on){border-color:var(--blue);color:var(--blue)}
+.gh-pg.on{background:var(--blue);border-color:var(--blue);color:#fff;cursor:default}
+.gh-pg:disabled{opacity:.4;cursor:not-allowed}
+.gh-pg-gap{padding:0 4px;color:#94a3b8}
+html[data-theme='dark'] .gh-pg{background:#161e2e}
+html[data-theme='dark'] .gh-pg.on{background:#2f5be0;border-color:#2f5be0}
+@media(max-width:520px){.gh-pg{min-width:36px;height:36px;padding:0 8px}}
+
+
+/* ---------- v7: số mẫu / số trang ở cuối trang ---------- */
+.gh-foot-count{margin:10px 0 6px;text-align:center;font-size:15px;color:#64748b}
+html[data-theme='dark'] .gh-foot-count{color:#9aa5b8}
+
+
+/* ---------- v8: màu tag dịu, chữ rõ (nền nhạt + chữ đậm cùng sắc) ---------- */
+.gh-chip,.gh-tag{
+  background:hsl(var(--h) 90% 92%);
+  color:hsl(var(--h) 75% 26%);
+  box-shadow:inset 0 0 0 1px hsl(var(--h) 55% 76%);
+}
+.gh-chip:hover:not(:disabled):not(.on),.gh-tag:hover:not(.on){background:hsl(var(--h) 90% 87%)}
+.gh-chip.on,.gh-tag.on{background:hsl(var(--h) 72% 38%);color:#fff}
+.gh-chip:disabled{opacity:.45;filter:saturate(.3)}
+
+html[data-theme='dark'] .gh-chip:not(.on),
+html[data-theme='dark'] .gh-tag:not(.on){
+  background:hsl(var(--h) 42% 21%);
+  color:hsl(var(--h) 90% 84%);
+  box-shadow:inset 0 0 0 1px hsl(var(--h) 40% 36%);
+}
+html[data-theme='dark'] .gh-chip:hover:not(:disabled):not(.on),
+html[data-theme='dark'] .gh-tag:hover:not(.on){background:hsl(var(--h) 42% 28%)}
+html[data-theme='dark'] .gh-chip.on,
+html[data-theme='dark'] .gh-tag.on{background:hsl(var(--h) 85% 72%);color:hsl(var(--h) 70% 12%)}
+html[data-theme='dark'] .gh-chip:disabled{opacity:.4}

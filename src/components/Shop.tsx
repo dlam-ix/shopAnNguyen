@@ -23,6 +23,7 @@ const CONTACT_URL = process.env.NEXT_PUBLIC_CONTACT_URL;
 const NEW_DAYS = 7; // nhãn NEW chỉ hiện trong số ngày này kể từ lúc admin đăng
 
 const money = (n: number) => n.toLocaleString('vi-VN') + 'đ';
+const PAGE_SIZE = 35;
 const unit = (p: ShopProduct) => p.price;
 // Giá vừa đổi: 'up' = tăng, 'down' = giảm, null = chưa đổi
 const priceDir = (p: ShopProduct): 'up' | 'down' | null =>
@@ -43,17 +44,13 @@ function fmtTime(iso: string): string {
   return `${g('hour')}:${g('minute')} ${g('day')}/${g('month')}/${g('year')}`;
 }
 
-// Màu phẳng, đậm như trang tham khảo. Mỗi tag luôn ra cùng một màu.
-const PALETTE: [string, string][] = [
-  ['#06b6d4', '#fff'], ['#1e2a78', '#fff'], ['#111827', '#facc15'], ['#f59e0b', '#fff'],
-  ['#7c3aed', '#fff'], ['#16a34a', '#fff'], ['#dc2626', '#fff'], ['#475569', '#fff'],
-  ['#db2777', '#fff'], ['#0ea5e9', '#fff'],
-];
+// Mỗi tag một sắc (hue) cố định theo tên; độ sáng/độ đậm do CSS lo để chữ luôn dễ đọc ở cả giao diện sáng và tối.
+const HUES = [0, 22, 42, 85, 140, 165, 190, 210, 235, 265, 290, 330];
 function tagStyle(name: string): React.CSSProperties {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  const [bg, fg] = PALETTE[h % PALETTE.length];
-  return { background: bg, color: fg, '--c': bg } as React.CSSProperties;
+  const hue = HUES[h % HUES.length];
+  return { '--h': hue, '--c': `hsl(${hue} 70% 42%)` } as React.CSSProperties;
 }
 
 export default function Shop({
@@ -221,6 +218,30 @@ export default function Shop({
     return list;
   }, [base, selTags, sort]);
 
+  // Phân trang: mỗi trang PAGE_SIZE sản phẩm, đổi bộ lọc thì về trang 1
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [search, selTags, minP, maxP, sort]);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const curPage = Math.min(page, totalPages);
+  const pageItems = useMemo(
+    () => filtered.slice((curPage - 1) * PAGE_SIZE, curPage * PAGE_SIZE),
+    [filtered, curPage],
+  );
+  const pageNumbers = useMemo(() => {
+    const keep = new Set([1, totalPages, curPage - 1, curPage, curPage + 1]);
+    const nums = Array.from(keep).filter((n) => n >= 1 && n <= totalPages).sort((a, b) => a - b);
+    const out: (number | 'gap')[] = [];
+    nums.forEach((n, i) => {
+      if (i && n - nums[i - 1] > 1) out.push('gap');
+      out.push(n);
+    });
+    return out;
+  }, [curPage, totalPages]);
+  function goPage(n: number) {
+    setPage(Math.min(Math.max(1, n), totalPages));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   // Số sản phẩm còn lại nếu bấm thêm từng tag (0 thì làm mờ)
   const tagCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -270,9 +291,6 @@ export default function Shop({
                 {showFilters ? '✕ Đóng lọc' : 'Lọc nâng cao'}
                 {activeCount > 0 && <span className="badge">{activeCount}</span>}
               </button>
-            </div>
-            <div className="gh-quick">
-              <span className="gh-count">{filtered.length} / {products.length} mẫu</span>
             </div>
           </div>
 
@@ -347,7 +365,7 @@ export default function Shop({
         )}
 
         <section className="gh-grid">
-          {filtered.map((p) => {
+          {pageItems.map((p) => {
             const inCart = cart[p.id] || 0;
             return (
               <article className="gh-card" key={p.id} title={p.description || p.name}>
@@ -397,9 +415,35 @@ export default function Shop({
           })}
         </section>
 
+        {totalPages > 1 && (
+          <nav className="gh-pager" aria-label="Phân trang">
+            <button className="gh-pg" disabled={curPage === 1} onClick={() => goPage(curPage - 1)}>‹ Trước</button>
+            {pageNumbers.map((n, i) =>
+              n === 'gap' ? (
+                <span key={`g${i}`} className="gh-pg-gap">…</span>
+              ) : (
+                <button
+                  key={n}
+                  className={`gh-pg ${n === curPage ? 'on' : ''}`}
+                  aria-current={n === curPage ? 'page' : undefined}
+                  onClick={() => goPage(n)}
+                >
+                  {n}
+                </button>
+              ),
+            )}
+            <button className="gh-pg" disabled={curPage === totalPages} onClick={() => goPage(curPage + 1)}>Sau ›</button>
+          </nav>
+        )}
+
         {!filtered.length && !failed && (
           <p className="muted">
             {products.length ? 'Không có sản phẩm nào khớp bộ lọc.' : 'Chưa có sản phẩm. Chủ cửa hàng có thể thêm sản phẩm trong trang quản trị.'}
+          </p>
+        )}
+        {!failed && (
+          <p className="gh-foot-count">
+            {filtered.length} / {products.length} mẫu{totalPages > 1 && <> · Trang {curPage}/{totalPages}</>}
           </p>
         )}
       </main>
