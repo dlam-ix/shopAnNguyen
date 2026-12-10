@@ -12,6 +12,9 @@ export const SHOP_INFO = {
 // Link nhắn tin riêng (không bắt buộc), ví dụ https://m.me/ten-page, đặt trong .env.local
 export const CONTACT_URL = process.env.NEXT_PUBLIC_CONTACT_URL;
 
+// 4 tag ưu tiên ở đầu menu (màu và hiệu ứng riêng), đúng thứ tự này. Các tag còn lại xếp theo số sản phẩm.
+export const PRIORITY_TAGS = ['HG', 'RG', 'MG', 'PG'];
+
 export type Contact = { label: string; url: string };
 
 // Các nút "Nhắn shop" hiện ở giỏ hàng và trang sản phẩm

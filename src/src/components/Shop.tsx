@@ -1,11 +1,11 @@
 'use client';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import AuthNav from '@/components/AuthNav';
 import { getSupabase } from '@/lib/supabase';
 import ThemeToggle from '@/components/ThemeToggle';
 import { fmtTime, money, norm, tagStyle } from '@/lib/format';
 import { buildQuery, parseQuery, type DealKey, type ShopQuery, type SortKey } from '@/lib/shopQuery';
-import { CONTACTS, SHOP_INFO, contactLink } from '@/lib/shopInfo';
+import { CONTACTS, PRIORITY_TAGS, SHOP_INFO, contactLink } from '@/lib/shopInfo';
 import '@/app/shop.css';
 
 export type ShopProduct = {
@@ -25,11 +25,34 @@ const CART_KEY = 'list-order-cart';
 const NEW_DAYS = 7; // nhãn NEW chỉ hiện trong số ngày này kể từ lúc admin đăng
 const PAGE_SIZE = 35;
 const HERO_N = 4; // số sản phẩm mỗi khung "Mới lên kệ" / "Giảm giá"
-const HERO_TAG_ROWS = 8; // số hàng tag ở cột bên trái (mỗi hàng 3 tag)
+// Màu riêng (2 sắc chuyển động) cho 4 tag ưu tiên trong menu
+const PRIO_COLORS: Record<string, [string, string]> = {
+  hg: ['#38bdf8', '#6366f1'],
+  rg: ['#f43f5e', '#f59e0b'],
+  mg: ['#22c55e', '#14b8a6'],
+  pg: ['#a855f7', '#ec4899'],
+};
+// Ảnh logo của 4 dòng ưu tiên (đặt trong public/grades/)
+const GRADE_IMG: Record<string, string> = {
+  hg: '/grades/hg.webp',
+  rg: '/grades/rg.webp',
+  mg: '/grades/mg.webp',
+  pg: '/grades/pg.webp',
+};
 const unit = (p: ShopProduct) => p.price;
 // Giá vừa đổi: 'up' = tăng, 'down' = giảm, null = chưa đổi
 const priceDir = (p: ShopProduct): 'up' | 'down' | null =>
   p.old_price == null || p.old_price === p.price ? null : p.price > p.old_price ? 'up' : 'down';
+
+function CartIcon() {
+  return (
+    <svg className="gh-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="9" cy="20" r="1.7" />
+      <circle cx="18" cy="20" r="1.7" />
+      <path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h9.3a1 1 0 0 0 1-.8L21 7H6" />
+    </svg>
+  );
+}
 
 export default function Shop({
   products,
@@ -49,6 +72,7 @@ export default function Shop({
   const [cartOpen, setCartOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [detail, setDetail] = useState<ShopProduct | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string; cart: boolean } | null>(null);
   const toastTimer = useRef<number | null>(null);
 
@@ -68,6 +92,16 @@ export default function Shop({
     document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [detail]);
+
+  // Menu: Esc để đóng, khóa cuộn nền
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [menuOpen]);
 
   // Mỗi tài khoản (và khách chưa đăng nhập) có giỏ riêng, tránh lẫn giỏ khi đổi tài khoản trên cùng một máy
   useEffect(() => {
@@ -172,7 +206,6 @@ export default function Shop({
   const [sort, setSort] = useState<SortKey>(initial.sort);
   const [deal, setDeal] = useState<DealKey>(initial.deal);
   const [page, setPage] = useState(initial.page);
-  const [showFilters, setShowFilters] = useState(false);
   const [now] = useState(() => Date.now());
 
   const isNew = (p: ShopProduct) => now - new Date(p.created_at).getTime() < NEW_DAYS * 86400000;
@@ -182,21 +215,27 @@ export default function Shop({
     () => Array.from(new Set([...tagList.map((t) => t.name), ...products.flatMap((p) => p.tags)])).sort((a, b) => a.localeCompare(b, 'vi')),
     [tagList, products],
   );
-  const groupOf = useMemo(() => new Map(tagList.map((t) => [t.name, t.group])), [tagList]);
 
-  // Nhóm tag (Hãng, Dòng sản phẩm, Series...). Tag chưa có nhóm vào "Khác".
-  const groups = useMemo(() => {
-    const map = new Map<string, string[]>();
-    for (const t of allTags) {
-      const g = groupOf.get(t) || 'Khác';
-      const arr = map.get(g) || [];
-      arr.push(t);
-      map.set(g, arr);
+  // 4 tag ưu tiên (HG, RG, MG, PG) mà shop có thật
+  const catNames = useMemo(() => {
+    const byNorm = new Map(allTags.map((t) => [norm(t), t]));
+    const out: string[] = [];
+    for (const w of PRIORITY_TAGS) {
+      const t = byNorm.get(norm(w));
+      if (t && !out.includes(t)) out.push(t);
     }
-    return Array.from(map.entries()).sort(([a], [b]) =>
-      a === 'Khác' ? 1 : b === 'Khác' ? -1 : a.localeCompare(b, 'vi'),
-    );
-  }, [allTags, groupOf]);
+    return out;
+  }, [allTags]);
+  const catSet = useMemo(() => new Set(catNames), [catNames]);
+
+  // Các tag còn lại: xếp theo tổng số sản phẩm (nhiều nhất trước)
+  const otherTags = useMemo(() => {
+    const total: Record<string, number> = {};
+    for (const p of products) for (const t of p.tags) total[t] = (total[t] || 0) + 1;
+    return allTags
+      .filter((t) => !catSet.has(t))
+      .sort((a, b) => (total[b] || 0) - (total[a] || 0) || a.localeCompare(b, 'vi'));
+  }, [allTags, products, catSet]);
 
   const dealCount = useMemo(
     () => ({
@@ -221,13 +260,18 @@ export default function Shop({
     });
   }, [products, search, minP, maxP, deal]);
 
-  // Chỉ giữ sản phẩm có ĐỦ tất cả tag đã chọn
+  // Chọn nhiều danh mục (HG, MG...) thì hiện sản phẩm thuộc MỘT TRONG các danh mục đó;
+  // các tag khác đã chọn thì sản phẩm phải có ĐỦ tất cả.
   const filtered = useMemo(() => {
-    const list = base.filter((p) => selTags.every((t) => p.tags.includes(t)));
+    const cats = selTags.filter((t) => catSet.has(t));
+    const others = selTags.filter((t) => !catSet.has(t));
+    const list = base.filter(
+      (p) => (cats.length === 0 || cats.some((c) => p.tags.includes(c))) && others.every((t) => p.tags.includes(t)),
+    );
     if (sort === 'asc') list.sort((a, b) => unit(a) - unit(b));
     if (sort === 'desc') list.sort((a, b) => unit(b) - unit(a));
     return list;
-  }, [base, selTags, sort]);
+  }, [base, selTags, sort, catSet]);
 
   // ---------- phân trang ----------
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -300,17 +344,15 @@ export default function Shop({
 
   // ---------- khu nổi bật đầu trang: tag nhiều sản phẩm nhất + mới lên kệ + giảm giá ----------
   const showHero = !hasFilter && curPage === 1 && products.length > 0;
-  const tagRows = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const p of products) for (const t of p.tags) counts[t] = (counts[t] || 0) + 1;
-    const top = Object.entries(counts)
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'vi'))
-      .slice(0, HERO_TAG_ROWS * 3)
-      .map(([t, n]) => ({ t, n }));
-    const rows: { t: string; n: number }[][] = [];
-    for (let i = 0; i < top.length; i += 3) rows.push(top.slice(i, i + 3));
-    return rows;
-  }, [products]);
+  // Menu: số sản phẩm của 4 tag ưu tiên (chọn nhiều tag ưu tiên = hiện sản phẩm thuộc một trong các tag đó)
+  const side = useMemo(() => {
+    const cats = selTags.filter((t) => catSet.has(t));
+    const others = selTags.filter((t) => !catSet.has(t));
+    const hasOthers = (p: ShopProduct) => others.every((t) => p.tags.includes(t));
+    const catCount: Record<string, number> = {};
+    for (const p of base) if (hasOthers(p)) for (const c of catNames) if (p.tags.includes(c)) catCount[c] = (catCount[c] || 0) + 1;
+    return { catCount, cats, others };
+  }, [base, selTags, catNames, catSet]);
   const heroSale = useMemo(
     () =>
       products
@@ -351,11 +393,19 @@ export default function Shop({
       <header className="gh-top">
         <div className="gh-stripe" />
         <div className="gh-top-inner">
-          <a className="gh-brand" href="/" aria-label="List Order">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="gh-logo" src="/logo.png" alt="" />
-            <span className="gh-title">List Order</span>
-          </a>
+          <div className="gh-brandwrap">
+            <button className="gh-burger" aria-label="Mở menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+              {activeCount > 0 && <span className="badge">{activeCount}</span>}
+            </button>
+            <a className="gh-brand" href="/" aria-label="List Order">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="gh-logo" src="/logo.png" alt="" />
+              <span className="gh-title">List Order</span>
+            </a>
+          </div>
 
           <div className="gh-searchwrap">
             <div className="gh-searchrow">
@@ -376,108 +426,140 @@ export default function Shop({
                 )}
                 <button type="submit" className="gh-searchbtn">Tìm kiếm</button>
               </form>
-              <button className="gh-btn" onClick={() => setShowFilters((v) => !v)}>
-                {showFilters ? '✕ Đóng lọc' : 'Lọc nâng cao'}
-                {activeCount > 0 && <span className="badge">{activeCount}</span>}
-              </button>
             </div>
           </div>
 
           <div className="gh-right">
             <ThemeToggle />
             <AuthNav />
-            <button className="gh-cartbtn" onClick={() => setCartOpen(true)}>
-              Giỏ<span className="gh-cart-w"> hàng</span>{count > 0 && <span className="badge pop" key={count}>{count}</span>}
+            <button className="gh-cartbtn" aria-label={count > 0 ? `Giỏ hàng (${count} món)` : 'Giỏ hàng'} onClick={() => setCartOpen(true)}>
+              <CartIcon />
+              {count > 0 && <span className="badge pop" key={count}>{count}</span>}
             </button>
           </div>
         </div>
+      </header>
 
-        {showFilters && (
-          <>
-            <div className="gh-sheet-overlay" onClick={() => setShowFilters(false)} />
-            <div className="gh-panel">
-              <div className="gh-panel-inner">
+      {/* ---------- menu: lọc nâng cao + tag ---------- */}
+      {menuOpen && (
+        <>
+          <div className="gh-menu-overlay" onClick={() => setMenuOpen(false)} />
+          <aside className="gh-menu" role="dialog" aria-modal="true" aria-label="Menu">
+            <div className="gh-menu-head">
+              <strong>Menu</strong>
+              <button className="gh-menu-x" aria-label="Đóng menu" onClick={() => setMenuOpen(false)}>✕</button>
+            </div>
+
+            <div className="gh-menu-body">
+              {catNames.length > 0 && (
+                <section>
+                  <h4>Dòng nổi bật</h4>
+                  <div className="gh-prio">
+                    {catNames.map((t, i) => {
+                      const on = selTags.includes(t);
+                      const n = side.catCount[t] || 0;
+                      const [g1, g2] = PRIO_COLORS[norm(t)] || ['#60a5fa', '#a78bfa'];
+                      return (
+                        <button
+                          key={t}
+                          className={`gh-prio-btn ${on ? 'on' : ''}`}
+                          style={{ '--g1': g1, '--g2': g2, '--d': `${i * 0.7}s` } as React.CSSProperties}
+                          disabled={!on && n === 0}
+                          aria-pressed={on}
+                          aria-label={`${t}, ${n} sản phẩm`}
+                          onClick={() => toggleTag(t)}
+                        >
+                          {GRADE_IMG[norm(t)] ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img className="gh-prio-img" src={GRADE_IMG[norm(t)]} alt={t} draggable={false} />
+                          ) : (
+                            <span className="gh-prio-txt">{t}</span>
+                          )}
+                          {on && <b className="gh-prio-ok">✓</b>}
+                          <i className="gh-prio-n">{n} sản phẩm</i>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              <section>
+                <h4>Tag khác</h4>
+                <div className="gh-fbox">
+                  {otherTags.length === 0 && <span className="muted">Shop chưa có tag nào.</span>}
+                  {otherTags.map((t) => {
+                    const on = selTags.includes(t);
+                    const n = tagCounts[t] || 0;
+                    return (
+                      <button
+                        key={t}
+                        className={`gh-chip ${on ? 'on' : ''}`}
+                        style={tagStyle(t)}
+                        disabled={!on && n === 0}
+                        aria-pressed={on}
+                        onClick={() => toggleTag(t)}
+                      >
+                        {on && '✓ '}{t}<i>{n}</i>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+              {(dealCount.changed > 0 || deal) && (
+                <section>
+                  <h4>Biến động giá</h4>
+                  <div className="gh-fbox">
+                    <button
+                      className={`gh-chip ${deal === 'down' ? 'on' : ''}`}
+                      style={{ '--h': 140, '--c': 'hsl(140 70% 42%)' } as React.CSSProperties}
+                      disabled={deal !== 'down' && dealCount.down === 0}
+                      aria-pressed={deal === 'down'}
+                      onClick={() => setDeal(deal === 'down' ? '' : 'down')}
+                    >
+                      {deal === 'down' && '✓ '}Giá giảm<i>{dealCount.down}</i>
+                    </button>
+                    <button
+                      className={`gh-chip ${deal === 'changed' ? 'on' : ''}`}
+                      style={{ '--h': 22, '--c': 'hsl(22 70% 42%)' } as React.CSSProperties}
+                      aria-pressed={deal === 'changed'}
+                      onClick={() => setDeal(deal === 'changed' ? '' : 'changed')}
+                    >
+                      {deal === 'changed' && '✓ '}Có đổi giá<i>{dealCount.changed}</i>
+                    </button>
+                  </div>
+                </section>
+              )}
+              <section>
+                <h4>Khoảng giá</h4>
                 <div className="gh-fcol">
-                  <h4>Khoảng giá</h4>
                   <input type="number" min="0" placeholder="Từ (đ)" value={minP} onChange={(e) => setMinP(e.target.value)} />
                   <input type="number" min="0" placeholder="Đến (đ)" value={maxP} onChange={(e) => setMaxP(e.target.value)} />
-                  <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+                  <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sắp xếp">
                     <option value="new">Mới nhất</option>
                     <option value="asc">Giá tăng dần</option>
                     <option value="desc">Giá giảm dần</option>
                   </select>
                 </div>
+              </section>
 
-                {(dealCount.changed > 0 || deal) && (
-                  <div className="gh-fcol">
-                    <h4>Biến động giá</h4>
-                    <div className="gh-fbox">
-                      <button
-                        className={`gh-chip ${deal === 'down' ? 'on' : ''}`}
-                        style={{ '--h': 140, '--c': 'hsl(140 70% 42%)' } as React.CSSProperties}
-                        disabled={deal !== 'down' && dealCount.down === 0}
-                        aria-pressed={deal === 'down'}
-                        onClick={() => setDeal(deal === 'down' ? '' : 'down')}
-                      >
-                        {deal === 'down' && '✓ '}Giá giảm<i>{dealCount.down}</i>
-                      </button>
-                      <button
-                        className={`gh-chip ${deal === 'changed' ? 'on' : ''}`}
-                        style={{ '--h': 22, '--c': 'hsl(22 70% 42%)' } as React.CSSProperties}
-                        aria-pressed={deal === 'changed'}
-                        onClick={() => setDeal(deal === 'changed' ? '' : 'changed')}
-                      >
-                        {deal === 'changed' && '✓ '}Có đổi giá<i>{dealCount.changed}</i>
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {groups.length === 0 && (
-                  <div className="gh-fcol">
-                    <h4>Tag</h4>
-                    <div className="gh-fbox"><span className="muted">Shop chưa có tag nào.</span></div>
-                  </div>
-                )}
-
-                {groups.map(([group, names]) => (
-                  <div className="gh-fcol" key={group}>
-                    <h4>{group === 'Khác' && groups.length === 1 ? 'Tag' : group}</h4>
-                    <div className="gh-fbox">
-                      {names.map((t) => {
-                        const on = selTags.includes(t);
-                        const n = tagCounts[t] || 0;
-                        return (
-                          <button
-                            key={t}
-                            className={`gh-chip ${on ? 'on' : ''}`}
-                            style={tagStyle(t)}
-                            disabled={!on && n === 0}
-                            aria-pressed={on}
-                            onClick={() => toggleTag(t)}
-                          >
-                            {on && '✓ '}{t}<i>{n}</i>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-
-                {selTags.length > 0 && (
-                  <div className="gh-hint">Chỉ hiện sản phẩm có đủ: {selTags.join(' + ')}</div>
-                )}
-                {hasFilter && <button className="gh-clear" onClick={clearFilters}>Xóa tất cả bộ lọc</button>}
-              </div>
-              <button className="gh-panel-done" onClick={() => setShowFilters(false)}>
-                Xem {filtered.length} kết quả
-              </button>
+              {selTags.length > 0 && (
+                <div className="gh-hint">
+                  Đang hiện sản phẩm có: {[side.cats.length ? side.cats.join(' hoặc ') : '', ...side.others].filter(Boolean).join(' + ')}
+                </div>
+              )}
             </div>
-          </>
-        )}
-      </header>
+
+            <div className="gh-menu-foot">
+              {hasFilter && <button className="gh-menu-clear" onClick={clearFilters}>Xóa bộ lọc</button>}
+              <button className="gh-menu-done" onClick={() => setMenuOpen(false)}>Xem {filtered.length} kết quả</button>
+            </div>
+          </aside>
+        </>
+      )}
 
       <main className="gh-main">
+        <div className="gh-content">
         {failed && (
           <div className="notice" style={{ marginBottom: 14 }}>
             Chưa tải được dữ liệu. Xem lỗi chi tiết trong terminal đang chạy <code>npm run dev</code>.
@@ -486,35 +568,12 @@ export default function Shop({
 
         {showHero && (
           <section className="gh-hero" aria-label="Nổi bật">
-            {tagRows.length > 0 && (
-              <nav className="gh-hero-side" aria-label="Tag nhiều sản phẩm nhất">
-                <div className="gh-side-title">Tag nhiều sản phẩm nhất</div>
-                {tagRows.map((row, i) => (
-                  <div className="gh-cat-row" key={i}>
-                    <span className="gh-cat-dot" style={tagStyle(row[0].t)} />
-                    {row.map(({ t, n }, j) => (
-                      <Fragment key={t}>
-                        {j > 0 && <span className="gh-cat-sep">/</span>}
-                        <button
-                          className="gh-cat-tag"
-                          title={`${n} sản phẩm`}
-                          onClick={() => { setSelTags([t]); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                        >
-                          {t}
-                        </button>
-                      </Fragment>
-                    ))}
-                  </div>
-                ))}
-              </nav>
-            )}
-
             <div className={`gh-hero-main ${heroSale.length ? 'two' : ''}`}>
               <div className="gh-hp new">
                 <div className="gh-hp-head">
                   <div>
-                    <h2>Mới lên kệ</h2>
-                    <p>Hàng vừa được đăng gần đây</p>
+                    <h2>NEW</h2>
+                    <p>Mới cập nhật</p>
                   </div>
                   <button className="gh-hp-more" onClick={() => document.getElementById('gh-all')?.scrollIntoView({ behavior: 'smooth' })}>
                     Xem tất cả ›
@@ -528,7 +587,7 @@ export default function Shop({
                   <div className="gh-hp-head">
                     <div>
                       <h2>Giảm giá</h2>
-                      <p>Shop vừa hạ giá những món này</p>
+                      <p>Mới cập nhật</p>
                     </div>
                     <button className="gh-hp-more" onClick={() => { setDeal('down'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                       Xem tất cả ›
@@ -653,6 +712,7 @@ export default function Shop({
             {filtered.length} / {products.length} mẫu{totalPages > 1 && <> · Trang {curPage}/{totalPages}</>}
           </p>
         )}
+        </div>
       </main>
 
       <footer className="gh-footer">
@@ -810,13 +870,13 @@ export default function Shop({
       )}
 
       {/* nút giỏ hàng nổi trên điện thoại */}
-      {count > 0 && !cartOpen && !detail && !showFilters && (
-        <button className="gh-fab" onClick={() => setCartOpen(true)}>
-          Giỏ hàng · {count} · {money(total)}
+      {count > 0 && !cartOpen && !detail && !menuOpen && (
+        <button className="gh-fab" aria-label="Mở giỏ hàng" onClick={() => setCartOpen(true)}>
+          <CartIcon /> {count} · {money(total)}
         </button>
       )}
 
-      {toast && !showFilters && (
+      {toast && !menuOpen && (
         <div className="gh-toast" role="status" aria-live="polite" key={toast.id}>
           <span>{toast.text}</span>
           {toast.cart && <button onClick={() => { setCartOpen(true); setToast(null); }}>Xem giỏ</button>}
