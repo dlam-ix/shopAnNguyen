@@ -377,3 +377,224 @@ html[data-theme='dark'] .gh-hi-img{background:#0f1624}
   .gh-hero-main .gh-hp-items,.gh-hero-main:not(.two) .gh-hp-items{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:128px;overflow-x:auto}
   .gh-hp-head h2{font-size:21px}
 }
+
+/* ---------- v11: cột Danh mục + Tag phổ biến, lưới tối đa 5 sản phẩm/dòng, chữ và ảnh to hơn ---------- */
+.gh-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,4fr);gap:22px;align-items:start}
+.gh-layout.no-side{grid-template-columns:minmax(0,1fr)}
+.gh-content{min-width:0}
+
+.gh-side{position:sticky;top:92px;max-height:calc(100vh - 110px);overflow:auto;padding:14px 12px;border-radius:14px;background:#f1f4f9}
+.gh-side-sec+.gh-side-sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.gh-side-h{margin:2px 8px 8px;font:700 17px var(--font-head);letter-spacing:1px;text-transform:uppercase;color:var(--blue)}
+.gh-side-h small{display:block;margin-top:2px;font:500 12px var(--font-body);letter-spacing:0;text-transform:none;color:#64748b}
+.gh-side-list{display:flex;flex-direction:column;gap:2px}
+.gh-side-item{display:flex;align-items:center;gap:10px;min-width:0;padding:7px 8px;border-radius:8px;cursor:pointer;font:600 16px var(--font-body)}
+.gh-side-item:hover{background:#fff}
+.gh-side-item input{flex:none;width:17px;height:17px;margin:0;accent-color:var(--blue);cursor:pointer}
+.gh-side-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gh-side-item i{margin-left:auto;padding-left:6px;font-style:normal;font-size:13px;font-weight:500;color:#64748b}
+.gh-side-item.on{background:#fff;color:var(--blue)}
+.gh-side-item.zero{opacity:.45;cursor:not-allowed}
+.gh-side-item input:disabled{cursor:not-allowed}
+.gh-side-clear{display:block;width:100%;margin-top:14px;border:0;background:none;color:var(--red);font:700 14px var(--font-head);letter-spacing:.6px;text-transform:uppercase;cursor:pointer;text-align:left;padding:4px 8px}
+
+/* khu nổi bật nay nằm trong cột nội dung 4/5 */
+.gh-hero{display:block;margin-bottom:24px}
+.gh-hero-main.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gh-hp-head h2{font-size:28px}
+.gh-hp-head p{font-size:14px}
+.gh-hp-items{gap:16px;padding:14px}
+.gh-hi{gap:4px}
+.gh-hi-price{font-size:23px}
+.gh-hi-old{font-size:14px}
+.gh-hi-name{font-size:15px}
+
+/* lưới sản phẩm: tối đa 5 cột, khoảng cách rộng hơn, ảnh và chữ lớn hơn */
+.gh-grid{gap:22px;grid-template-columns:repeat(auto-fill,minmax(max(210px,calc((100% - 88px)/5)),1fr))}
+.gh-card{padding:14px 14px 16px}
+.gh-img{height:230px}
+.gh-price{margin-top:10px;font-size:27px}
+.gh-pricebox .gh-old{font-size:16px}
+.gh-dir{font-size:14px}
+.gh-name{font-size:18px}
+.gh-tag{font-size:14px;padding:2px 9px}
+.gh-time{font-size:14px}
+.gh-add{padding:10px;font-size:17px}
+.gh-all{font-size:26px;margin-bottom:16px}
+.gh-active{margin-bottom:18px}
+
+html[data-theme='dark'] .gh-side{background:#161e2e}
+html[data-theme='dark'] .gh-side-item:hover,html[data-theme='dark'] .gh-side-item.on{background:#1f2a3f}
+html[data-theme='dark'] .gh-side-item.on{color:#8fb0ff}
+html[data-theme='dark'] .gh-side-h small,html[data-theme='dark'] .gh-side-item i{color:#9aa5b8}
+
+@media(max-width:1400px){
+  .gh-hero-main.two{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:900px){
+  .gh-layout{grid-template-columns:minmax(0,1fr);gap:14px}
+  .gh-side{position:static;max-height:none;overflow:visible;padding:10px 12px}
+  .gh-side-h{margin:0 0 6px}
+  .gh-side-list{flex-direction:row;overflow-x:auto;gap:8px;padding-bottom:4px}
+  .gh-side-item{flex:none;gap:6px;padding:7px 14px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+  .gh-side-item input{display:none}
+  .gh-side-item i{margin-left:0;padding-left:0}
+  .gh-side-item.on{background:var(--blue);color:#fff;box-shadow:none}
+  .gh-side-item.on i{color:rgba(255,255,255,.85)}
+  html[data-theme='dark'] .gh-side-item{background:#1f2a3f}
+  html[data-theme='dark'] .gh-side-item.on{background:#2f5be0;color:#fff}
+  .gh-hero-main .gh-hp-items,.gh-hero-main:not(.two) .gh-hp-items{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:140px;overflow-x:auto}
+}
+@media(max-width:700px){
+  .gh-grid{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gh-card{padding:10px 10px 12px}
+  .gh-img{height:150px}
+  .gh-price{font-size:22px}
+  .gh-name{font-size:16px}
+  .gh-add{font-size:14.5px;padding:9px 4px;letter-spacing:.3px;white-space:nowrap}
+}
+
+
+/* ---------- v12: menu 3 gạch, nút giỏ hàng biểu tượng, khung NEW xanh lá, nền vũ trụ ---------- */
+.gh-brandwrap{display:flex;align-items:center;gap:12px;min-width:0}
+.gh-burger{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--blue);cursor:pointer}
+.gh-burger:hover{background:rgba(29,78,216,.08)}
+.gh-burger .badge{position:absolute;top:-7px;right:-7px;margin:0;min-width:19px;height:19px;font-size:11px}
+.gh-cartbtn{padding:9px 14px}
+.gh-ico{display:block}
+.gh-cartbtn .badge{margin-left:0}
+.gh-fab{gap:8px}
+
+/* menu trượt từ trái */
+.gh-menu-overlay{position:fixed;inset:0;z-index:54;background:rgba(15,23,42,.55);animation:ghFade .2s ease-out}
+.gh-menu{position:fixed;top:0;bottom:0;left:0;z-index:55;width:min(430px,100%);display:flex;flex-direction:column;background:#fff;box-shadow:8px 0 40px rgba(0,0,0,.35);animation:ghMenuIn .25s ease-out}
+.gh-menu-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.gh-menu-head strong{font:700 24px var(--font-head);letter-spacing:1.4px;text-transform:uppercase;color:var(--blue)}
+.gh-menu-x{border:0;background:none;color:inherit;font-size:20px;padding:6px 10px;cursor:pointer}
+.gh-menu-body{flex:1;overflow:auto;display:flex;flex-direction:column;gap:22px;padding:18px}
+.gh-menu-body h4{display:inline-block;margin:0 0 10px;padding-bottom:3px;border-bottom:2px solid var(--blue);font:700 16px var(--font-head);letter-spacing:1px;text-transform:uppercase;color:var(--blue)}
+.gh-menu-body h4 small{margin-left:6px;font:500 12px var(--font-body);letter-spacing:0;text-transform:none;color:#64748b}
+.gh-menu .gh-fcol input[type=number],.gh-menu .gh-fcol select{width:100%;margin-bottom:8px}
+.gh-menu .gh-fbox{max-width:none}
+.gh-menu .gh-hint{width:auto}
+.gh-menu-foot{display:flex;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}
+.gh-menu-done{flex:1;border:0;border-radius:999px;background:var(--blue);color:#fff;font:700 17px var(--font-head);letter-spacing:.8px;text-transform:uppercase;padding:12px;cursor:pointer}
+.gh-menu-clear{border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--red);font:700 15px var(--font-head);letter-spacing:.5px;text-transform:uppercase;padding:12px 18px;cursor:pointer;white-space:nowrap}
+@keyframes ghFade{from{opacity:0}to{opacity:1}}
+@keyframes ghMenuIn{from{transform:translateX(-100%)}to{transform:none}}
+
+/* 4 tag ưu tiên: màu riêng, gradient chạy, vệt sáng quét, phát sáng khi chọn */
+.gh-prio{--ring:#fff;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gh-prio-btn{position:relative;overflow:hidden;border:0;border-radius:14px;padding:16px 12px 12px;color:#fff;text-align:center;font:700 30px/1 var(--font-head);letter-spacing:2px;text-shadow:0 2px 4px rgba(0,0,0,.35);cursor:pointer;background:linear-gradient(120deg,var(--g1),var(--g2),var(--g1));background-size:240% 100%;animation:ghGradShift 4s ease-in-out infinite;animation-delay:var(--d,0s);transition:transform .15s}
+.gh-prio-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.55) 50%,transparent 62%);transform:translateX(-130%);animation:ghShine 3.4s ease-in-out infinite;animation-delay:var(--d,0s);pointer-events:none}
+.gh-prio-btn i{display:block;margin-top:6px;font:500 13px var(--font-body);letter-spacing:0;text-shadow:none;opacity:.92}
+.gh-prio-btn:hover:not(:disabled){transform:translateY(-2px) scale(1.02)}
+.gh-prio-btn.on{animation:ghGradShift 2.4s ease-in-out infinite,ghGlow 1.8s ease-in-out infinite}
+.gh-prio-ok{position:absolute;top:6px;right:9px;font-size:16px}
+.gh-prio-btn:disabled{opacity:.4;cursor:not-allowed;animation:none}
+.gh-prio-btn:disabled::after{display:none}
+@keyframes ghGradShift{0%,100%{background-position:0 0}50%{background-position:100% 0}}
+@keyframes ghShine{0%{transform:translateX(-130%)}55%,100%{transform:translateX(130%)}}
+@keyframes ghGlow{0%,100%{box-shadow:0 0 0 3px var(--ring),0 0 0 6px var(--g1),0 0 14px var(--g2)}50%{box-shadow:0 0 0 3px var(--ring),0 0 0 6px var(--g1),0 0 32px var(--g2)}}
+@media(prefers-reduced-motion:reduce){
+  .gh-prio-btn,.gh-prio-btn::after{animation:none!important}
+  .gh-prio-btn.on{box-shadow:0 0 0 3px var(--ring),0 0 0 6px var(--g1)}
+}
+
+/* khung NEW màu xanh lá */
+.gh-hp.new{--pc:#22c55e;--pb:#dcfce7}
+@media(min-width:1251px){.gh-hero-main.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1250px){.gh-hero-main.two{grid-template-columns:minmax(0,1fr)}}
+
+/* giao diện tối = nền vũ trụ */
+html[data-theme='dark'] .gh{
+  isolation:isolate;
+  background:
+    radial-gradient(1100px 620px at 12% -8%,rgba(99,102,241,.34),transparent 62%),
+    radial-gradient(900px 620px at 92% 8%,rgba(168,85,247,.28),transparent 60%),
+    radial-gradient(1000px 700px at 55% 112%,rgba(14,165,233,.22),transparent 62%),
+    linear-gradient(180deg,#060924,#0a0d2e 55%,#070a22);
+  background-attachment:fixed;
+}
+html[data-theme='dark'] .gh::before,
+html[data-theme='dark'] .gh::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none}
+html[data-theme='dark'] .gh::before{background-image:radial-gradient(1.5px 1.5px at 463px 476px,#bae6fd,transparent),radial-gradient(2px 2px at 194px 189px,#c4b5fd,transparent),radial-gradient(1.5px 1.5px at 190px 96px,#fde68a,transparent),radial-gradient(2px 2px at 145px 92px,#ffffff,transparent),radial-gradient(2px 2px at 405px 463px,#dbeafe,transparent),radial-gradient(1px 1px at 15px 541px,#ffffff,transparent),radial-gradient(1px 1px at 36px 194px,#bae6fd,transparent),radial-gradient(1.2px 1.2px at 30px 475px,#c4b5fd,transparent),radial-gradient(1px 1px at 200px 531px,#fde68a,transparent),radial-gradient(1px 1px at 511px 4px,#c4b5fd,transparent),radial-gradient(2px 2px at 284px 416px,#ffffff,transparent),radial-gradient(1px 1px at 260px 322px,#bae6fd,transparent),radial-gradient(1px 1px at 295px 30px,#bae6fd,transparent),radial-gradient(1px 1px at 110px 410px,#fde68a,transparent),radial-gradient(1px 1px at 395px 68px,#ffffff,transparent),radial-gradient(1px 1px at 218px 214px,#c4b5fd,transparent),radial-gradient(1.5px 1.5px at 384px 406px,#ffffff,transparent),radial-gradient(1.2px 1.2px at 203px 276px,#ffffff,transparent),radial-gradient(1px 1px at 318px 340px,#c4b5fd,transparent),radial-gradient(1px 1px at 120px 137px,#ffffff,transparent),radial-gradient(1.5px 1.5px at 11px 61px,#c4b5fd,transparent),radial-gradient(1.5px 1.5px at 181px 192px,#bae6fd,transparent),radial-gradient(1.5px 1.5px at 195px 134px,#c4b5fd,transparent),radial-gradient(1.5px 1.5px at 119px 404px,#dbeafe,transparent),radial-gradient(2px 2px at 0px 276px,#fde68a,transparent),radial-gradient(1px 1px at 20px 215px,#c4b5fd,transparent),radial-gradient(1px 1px at 102px 43px,#dbeafe,transparent),radial-gradient(1px 1px at 452px 264px,#bae6fd,transparent),radial-gradient(1.5px 1.5px at 336px 303px,#ffffff,transparent),radial-gradient(1px 1px at 76px 92px,#bae6fd,transparent),radial-gradient(2px 2px at 248px 15px,#fde68a,transparent),radial-gradient(1px 1px at 380px 464px,#bae6fd,transparent),radial-gradient(1.5px 1.5px at 495px 138px,#dbeafe,transparent),radial-gradient(1px 1px at 157px 318px,#bae6fd,transparent),radial-gradient(1px 1px at 255px 194px,#bae6fd,transparent),radial-gradient(1.5px 1.5px at 201px 397px,#bae6fd,transparent),radial-gradient(1px 1px at 80px 431px,#ffffff,transparent),radial-gradient(2px 2px at 111px 39px,#fde68a,transparent),radial-gradient(1.2px 1.2px at 244px 401px,#c4b5fd,transparent),radial-gradient(2px 2px at 502px 300px,#dbeafe,transparent),radial-gradient(1px 1px at 70px 129px,#c4b5fd,transparent),radial-gradient(1px 1px at 75px 286px,#dbeafe,transparent),radial-gradient(1.2px 1.2px at 16px 70px,#c4b5fd,transparent),radial-gradient(1px 1px at 456px 255px,#ffffff,transparent),radial-gradient(1.2px 1.2px at 180px 288px,#bae6fd,transparent),radial-gradient(1.2px 1.2px at 134px 94px,#dbeafe,transparent),radial-gradient(2px 2px at 461px 338px,#bae6fd,transparent),radial-gradient(1px 1px at 143px 35px,#c4b5fd,transparent),radial-gradient(1px 1px at 366px 319px,#ffffff,transparent),radial-gradient(1px 1px at 76px 493px,#fde68a,transparent),radial-gradient(1px 1px at 326px 139px,#ffffff,transparent),radial-gradient(1.2px 1.2px at 463px 559px,#ffffff,transparent),radial-gradient(1.2px 1.2px at 132px 349px,#ffffff,transparent),radial-gradient(1.5px 1.5px at 484px 79px,#ffffff,transparent),radial-gradient(2px 2px at 511px 14px,#c4b5fd,transparent),radial-gradient(2px 2px at 388px 12px,#ffffff,transparent),radial-gradient(1px 1px at 82px 92px,#fde68a,transparent),radial-gradient(1.5px 1.5px at 426px 338px,#bae6fd,transparent),radial-gradient(1.5px 1.5px at 468px 451px,#bae6fd,transparent),radial-gradient(2px 2px at 85px 531px,#ffffff,transparent),radial-gradient(1.5px 1.5px at 317px 89px,#ffffff,transparent),radial-gradient(1.5px 1.5px at 235px 115px,#bae6fd,transparent),radial-gradient(1px 1px at 497px 261px,#fde68a,transparent),radial-gradient(2px 2px at 308px 146px,#dbeafe,transparent),radial-gradient(1.2px 1.2px at 530px 173px,#c4b5fd,transparent),radial-gradient(1.2px 1.2px at 510px 247px,#c4b5fd,transparent),radial-gradient(1.5px 1.5px at 256px 203px,#dbeafe,transparent),radial-gradient(1px 1px at 219px 393px,#bae6fd,transparent),radial-gradient(1px 1px at 324px 214px,#dbeafe,transparent),radial-gradient(1px 1px at 508px 359px,#ffffff,transparent);background-size:560px 560px;opacity:.8}
+html[data-theme='dark'] .gh::after{background-image:radial-gradient(1px 1px at 141px 420px,#ffffff,transparent),radial-gradient(1.2px 1.2px at 230px 241px,#dbeafe,transparent),radial-gradient(2px 2px at 211px 195px,#c4b5fd,transparent),radial-gradient(2px 2px at 344px 161px,#c4b5fd,transparent),radial-gradient(1px 1px at 164px 38px,#fde68a,transparent),radial-gradient(1.2px 1.2px at 311px 21px,#bae6fd,transparent),radial-gradient(2px 2px at 181px 158px,#ffffff,transparent),radial-gradient(1.5px 1.5px at 328px 69px,#c4b5fd,transparent),radial-gradient(1.2px 1.2px at 97px 12px,#dbeafe,transparent),radial-gradient(1px 1px at 398px 72px,#ffffff,transparent),radial-gradient(2px 2px at 228px 55px,#fde68a,transparent),radial-gradient(1px 1px at 39px 350px,#dbeafe,transparent),radial-gradient(1px 1px at 243px 131px,#ffffff,transparent),radial-gradient(2px 2px at 386px 241px,#ffffff,transparent),radial-gradient(1.2px 1.2px at 91px 115px,#fde68a,transparent),radial-gradient(2px 2px at 276px 357px,#bae6fd,transparent),radial-gradient(1px 1px at 314px 387px,#c4b5fd,transparent),radial-gradient(1px 1px at 405px 358px,#ffffff,transparent),radial-gradient(1.5px 1.5px at 210px 369px,#dbeafe,transparent),radial-gradient(1px 1px at 230px 232px,#ffffff,transparent),radial-gradient(2px 2px at 192px 281px,#bae6fd,transparent),radial-gradient(1.2px 1.2px at 407px 419px,#c4b5fd,transparent),radial-gradient(1px 1px at 167px 333px,#ffffff,transparent),radial-gradient(1px 1px at 369px 418px,#dbeafe,transparent),radial-gradient(1px 1px at 124px 199px,#fde68a,transparent),radial-gradient(1.2px 1.2px at 274px 404px,#fde68a,transparent),radial-gradient(1.2px 1.2px at 367px 8px,#bae6fd,transparent),radial-gradient(1.5px 1.5px at 42px 19px,#fde68a,transparent),radial-gradient(1.2px 1.2px at 281px 215px,#c4b5fd,transparent),radial-gradient(1px 1px at 14px 111px,#c4b5fd,transparent),radial-gradient(1px 1px at 409px 17px,#bae6fd,transparent),radial-gradient(1px 1px at 171px 351px,#c4b5fd,transparent),radial-gradient(2px 2px at 76px 264px,#c4b5fd,transparent),radial-gradient(1px 1px at 252px 296px,#dbeafe,transparent);background-size:420px 420px;animation:ghTwinkle 5s ease-in-out infinite}
+@keyframes ghTwinkle{0%,100%{opacity:.2}50%{opacity:1}}
+html[data-theme='dark'] .gh-top{background:rgba(7,10,34,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html[data-theme='dark'] .gh-card{background:rgba(15,21,58,.74);border-color:rgba(129,140,248,.22)}
+html[data-theme='dark'] .gh-hi-img{background:rgba(8,12,40,.7)}
+html[data-theme='dark'] .gh-hp.new{--pc:#15803d;--pb:rgba(14,48,32,.78)}
+html[data-theme='dark'] .gh-hp.sale{--pb:rgba(52,14,34,.78)}
+html[data-theme='dark'] .gh-hp-items{background:rgba(6,9,36,.6)}
+html[data-theme='dark'] .gh-detail{background:#0e1336}
+html[data-theme='dark'] .gh-detail-img{background:rgba(6,9,36,.8)}
+html[data-theme='dark'] .gh .drawer{background:#0e1336}
+html[data-theme='dark'] .gh-menu{background:linear-gradient(180deg,#0d1240,#080b28);box-shadow:8px 0 40px rgba(0,0,0,.6)}
+html[data-theme='dark'] .gh-menu-head,html[data-theme='dark'] .gh-menu-foot{border-color:rgba(129,140,248,.25)}
+html[data-theme='dark'] .gh-menu-done{background:#2f5be0}
+html[data-theme='dark'] .gh-menu-body h4 small{color:#9aa5b8}
+html[data-theme='dark'] .gh-prio{--ring:#080b28}
+html[data-theme='dark'] .gh-burger{border-color:rgba(129,140,248,.4);color:#8fb0ff}
+html[data-theme='dark'] .gh-burger:hover{background:rgba(109,151,255,.14)}
+html[data-theme='dark'] .gh-pg{background:rgba(15,21,58,.74)}
+html[data-theme='dark'] .gh-footer{border-color:rgba(129,140,248,.2)}
+
+/* điện thoại */
+@media(max-width:520px){
+  .gh-brandwrap{gap:8px}
+  .gh-burger{width:38px;height:38px}
+  .gh-burger svg{width:22px;height:22px}
+  .gh-cartbtn{padding:8px 10px}
+  .gh-menu{width:100%}
+}
+
+/* điện thoại rất hẹp (≤400px): thu nhỏ để tên shop không bị cắt */
+@media(max-width:400px){
+  .gh-top-inner{padding:10px 8px}
+  .gh-brandwrap{gap:6px}
+  .gh-burger{width:34px;height:34px;border-radius:8px}
+  .gh-burger svg{width:20px;height:20px}
+  .gh-logo{height:30px;width:30px}
+  .gh-brand{gap:6px}
+  .gh-brand .gh-title{font-size:14px;letter-spacing:0}
+  .gh-right{gap:5px;font-size:12px}
+  .gh-right .themebtn{width:30px;height:30px}
+  .gh-cartbtn{padding:7px 8px}
+  .gh-ico{width:20px;height:20px}
+}
+
+
+/* ---------- v13: 4 dòng ưu tiên dùng ảnh logo ---------- */
+.gh-prio-btn{padding:3px;border-radius:15px;font-size:0;line-height:0}
+.gh-prio-img{display:block;width:100%;aspect-ratio:600/353;object-fit:cover;border-radius:12px;user-select:none}
+.gh-prio-txt{display:flex;align-items:center;justify-content:center;aspect-ratio:600/353;border-radius:12px;background:#111;font:700 30px var(--font-head);letter-spacing:2px;line-height:1}
+.gh-prio-btn i.gh-prio-n{position:absolute;right:10px;bottom:9px;margin:0;padding:2px 9px;border-radius:999px;background:rgba(0,0,0,.66);color:#fff;font:600 12px/1.5 var(--font-body);letter-spacing:0;text-shadow:none;opacity:1;z-index:2}
+.gh-prio-btn .gh-prio-ok{top:8px;right:10px;z-index:2;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--g1);color:#fff;font-size:14px;line-height:1;text-shadow:none;box-shadow:0 0 0 2px #fff}
+html[data-theme='dark'] .gh-prio-btn .gh-prio-ok{box-shadow:0 0 0 2px #080b28}
+
+/* số sản phẩm nằm ở dải màu dưới ảnh, không đè lên logo */
+.gh-prio-btn{display:flex;flex-direction:column;padding:3px 3px 0}
+.gh-prio-img,.gh-prio-txt{border-radius:12px 12px 4px 4px}
+.gh-prio-btn i.gh-prio-n{position:static;display:block;margin:0;padding:6px 0 7px;border-radius:0;background:none;color:#fff;font:700 13px/1 var(--font-body);letter-spacing:.2px;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+
+
+/* ---------- v14: mượt hơn ở giao diện tối (bỏ các hiệu ứng làm vẽ lại cả trang khi cuộn) ---------- */
+html[data-theme='dark'] .gh{background:#070a22;background-attachment:scroll}
+html[data-theme='dark'] .gh::before{
+  background-image:radial-gradient(1100px 620px at 12% -8%,rgba(99,102,241,.34),transparent 62%),radial-gradient(900px 620px at 92% 8%,rgba(168,85,247,.28),transparent 60%),radial-gradient(1000px 700px at 55% 112%,rgba(14,165,233,.22),transparent 62%),linear-gradient(180deg,#060924,#0a0d2e 55%,#070a22),radial-gradient(1.5px 1.5px at 168px 428px,#fde68a,transparent),radial-gradient(1.5px 1.5px at 490px 221px,#bae6fd,transparent),radial-gradient(2px 2px at 187px 517px,#dbeafe,transparent),radial-gradient(1.2px 1.2px at 3px 14px,#bae6fd,transparent),radial-gradient(1px 1px at 438px 70px,#dbeafe,transparent),radial-gradient(1.5px 1.5px at 238px 43px,#c4b5fd,transparent),radial-gradient(1.2px 1.2px at 452px 34px,#bae6fd,transparent),radial-gradient(1.2px 1.2px at 509px 118px,#ffffff,transparent),radial-gradient(1px 1px at 158px 90px,#ffffff,transparent),radial-gradient(2px 2px at 464px 164px,#fde68a,transparent),radial-gradient(1px 1px at 410px 496px,#dbeafe,transparent),radial-gradient(1px 1px at 38px 481px,#ffffff,transparent),radial-gradient(2px 2px at 202px 213px,#ffffff,transparent),radial-gradient(2px 2px at 125px 487px,#c4b5fd,transparent),radial-gradient(1px 1px at 205px 349px,#bae6fd,transparent),radial-gradient(1.2px 1.2px at 419px 298px,#c4b5fd,transparent),radial-gradient(1.2px 1.2px at 513px 395px,#c4b5fd,transparent),radial-gradient(1px 1px at 395px 272px,#ffffff,transparent),radial-gradient(1px 1px at 162px 507px,#c4b5fd,transparent),radial-gradient(1px 1px at 71px 534px,#bae6fd,transparent),radial-gradient(1px 1px at 326px 115px,#dbeafe,transparent),radial-gradient(1.2px 1.2px at 356px 340px,#bae6fd,transparent),radial-gradient(1px 1px at 313px 251px,#dbeafe,transparent),radial-gradient(1.5px 1.5px at 67px 178px,#fde68a,transparent),radial-gradient(2px 2px at 163px 37px,#dbeafe,transparent),radial-gradient(2px 2px at 416px 167px,#ffffff,transparent),radial-gradient(2px 2px at 354px 502px,#c4b5fd,transparent),radial-gradient(1px 1px at 253px 251px,#bae6fd,transparent),radial-gradient(1.5px 1.5px at 70px 449px,#c4b5fd,transparent),radial-gradient(1px 1px at 58px 294px,#fde68a,transparent),radial-gradient(1.5px 1.5px at 296px 35px,#dbeafe,transparent),radial-gradient(1px 1px at 174px 403px,#fde68a,transparent),radial-gradient(1.5px 1.5px at 149px 154px,#ffffff,transparent),radial-gradient(2px 2px at 258px 142px,#c4b5fd,transparent),radial-gradient(1.2px 1.2px at 28px 217px,#dbeafe,transparent),radial-gradient(1.5px 1.5px at 377px 436px,#bae6fd,transparent),radial-gradient(1px 1px at 488px 315px,#bae6fd,transparent),radial-gradient(1px 1px at 282px 142px,#c4b5fd,transparent),radial-gradient(1.2px 1.2px at 128px 24px,#bae6fd,transparent),radial-gradient(2px 2px at 333px 255px,#c4b5fd,transparent);
+  background-size:100% 100%,100% 100%,100% 100%,100% 100%,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px,560px 560px;
+  background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat,repeat;
+  opacity:1;
+  will-change:transform;
+}
+html[data-theme='dark'] .gh::after{
+  background-image:radial-gradient(1.5px 1.5px at 131px 349px,#dbeafe,transparent),radial-gradient(1px 1px at 68px 72px,#c4b5fd,transparent),radial-gradient(1px 1px at 48px 95px,#c4b5fd,transparent),radial-gradient(1px 1px at 402px 72px,#ffffff,transparent),radial-gradient(1px 1px at 335px 144px,#fde68a,transparent),radial-gradient(1.5px 1.5px at 275px 166px,#c4b5fd,transparent),radial-gradient(1px 1px at 112px 318px,#dbeafe,transparent),radial-gradient(1px 1px at 94px 193px,#bae6fd,transparent),radial-gradient(2px 2px at 387px 23px,#bae6fd,transparent),radial-gradient(1px 1px at 381px 396px,#ffffff,transparent),radial-gradient(1px 1px at 198px 237px,#c4b5fd,transparent),radial-gradient(1px 1px at 391px 290px,#dbeafe,transparent),radial-gradient(2px 2px at 129px 356px,#fde68a,transparent),radial-gradient(1px 1px at 381px 21px,#c4b5fd,transparent),radial-gradient(1.2px 1.2px at 79px 158px,#bae6fd,transparent),radial-gradient(1.5px 1.5px at 411px 281px,#bae6fd,transparent),radial-gradient(2px 2px at 50px 279px,#ffffff,transparent),radial-gradient(1.2px 1.2px at 260px 304px,#bae6fd,transparent),radial-gradient(2px 2px at 158px 149px,#bae6fd,transparent),radial-gradient(1px 1px at 388px 287px,#ffffff,transparent);
+  background-size:420px 420px;
+  will-change:opacity;
+}
+html[data-theme='dark'] .gh-top{background:rgba(7,10,34,.96);backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-theme='dark'] .gh-card{background:rgba(15,21,58,.88)}
+@media(prefers-reduced-motion:reduce){
+  html[data-theme='dark'] .gh::after{animation:none;opacity:.6}
+}

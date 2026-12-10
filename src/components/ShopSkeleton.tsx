@@ -13,6 +13,7 @@ export default function ShopSkeleton() {
         </div>
       </header>
       <main className="gh-main">
+        <div className="gh-content">
         <section className="gh-grid">
           {Array.from({ length: 14 }, (_, i) => (
             <div className="gh-card gh-skel-card" key={i}>
@@ -23,6 +24,7 @@ export default function ShopSkeleton() {
             </div>
           ))}
         </section>
+        </div>
       </main>
     </div>
   );
