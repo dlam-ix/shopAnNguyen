@@ -208,7 +208,7 @@ export default function Products() {
         uploadedPath = `products/${crypto.randomUUID()}.${extOf(image)}`;
         const { error: upErr } = await supabase.storage
           .from(BUCKET)
-          .upload(uploadedPath, image, { upsert: false, contentType: image.type });
+          .upload(uploadedPath, image, { upsert: false, cacheControl: '31536000', contentType: image.type });
         if (upErr) throw upErr;
         image_url = supabase.storage.from(BUCKET).getPublicUrl(uploadedPath).data.publicUrl;
       }
@@ -277,7 +277,7 @@ export default function Products() {
         uploadedPath = `products/${crypto.randomUUID()}.${extOf(editImage)}`;
         const { error: upErr } = await supabase.storage
           .from(BUCKET)
-          .upload(uploadedPath, editImage, { upsert: false, contentType: editImage.type });
+          .upload(uploadedPath, editImage, { upsert: false, cacheControl: '31536000', contentType: editImage.type });
         if (upErr) throw upErr;
         update.image_url = supabase.storage.from(BUCKET).getPublicUrl(uploadedPath).data.publicUrl;
       }
