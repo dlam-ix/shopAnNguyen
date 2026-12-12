@@ -24,7 +24,7 @@ const toggle = (list: string[], id: string) =>
   list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 const errText = (e: unknown) => (e as { message?: string } | null)?.message || 'Có lỗi xảy ra';
 // Thu nhỏ ảnh còn tối đa 1000px và lưu WebP, ảnh nhẹ đi nhiều lần mà nhìn gần như không đổi
-const MAX_SIDE = 1000;
+const MAX_SIDE = 800;
 async function compressImage(file: File): Promise<File> {
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
@@ -37,7 +37,7 @@ async function compressImage(file: File): Promise<File> {
   if (!ctx) return file;
   ctx.drawImage(bmp, 0, 0, w, h);
   bmp.close?.();
-  const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, 'image/webp', 0.85));
+  const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, 'image/webp', 0.72));
   if (!blob || blob.size >= file.size) return file; // không nhẹ hơn thì giữ ảnh gốc
   const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
   return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.' + ext, { type: blob.type });
