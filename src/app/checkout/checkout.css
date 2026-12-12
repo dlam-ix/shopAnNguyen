@@ -1,0 +1,84 @@
+/* Trang thanh toán /checkout (dùng chung font, màu với trang shop) */
+.pay{--card:#fff;--soft:#f3f6fb;--muted:#667085;--ok:#16a34a;background:#eef2f8}
+html[data-theme='dark'] .pay{--card:#151d30;--soft:#1c2740;--muted:#9aa5b8;background:#0b1020}
+
+.pay-top{background:var(--card);box-shadow:0 1px 0 var(--line),0 3px 12px rgba(0,0,0,.06)}
+.pay-top-in{max-width:1040px;margin:auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pay-brand{display:flex;align-items:center;gap:10px;font:700 22px var(--font-head);letter-spacing:1px;text-transform:uppercase;color:var(--blue);text-decoration:none}
+.pay-brand img{height:40px;width:40px;border-radius:50%;object-fit:cover;border:2px solid var(--blue);background:#fff}
+.pay-back{font-weight:600;font-size:14px;color:var(--blue);text-decoration:none;white-space:nowrap}
+
+.pay-main{max-width:1040px;margin:0 auto;padding:22px 16px 70px}
+.pay-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.pay-title h1{margin:0;font:700 clamp(28px,4vw,38px)/1 var(--font-head);letter-spacing:1.5px;text-transform:uppercase}
+.pay-code{padding:5px 12px;border-radius:999px;background:var(--soft);font-size:14px;color:var(--muted)}
+.pay-code b{color:var(--blue);letter-spacing:1px}
+
+.pay-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+.pay-side{display:grid;gap:18px}
+.pay-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 2px 14px rgba(15,23,42,.05)}
+.pay-card h2{display:flex;align-items:center;gap:10px;margin:0 0 16px;font:700 20px var(--font-head);letter-spacing:.6px;text-transform:uppercase}
+.pay-card h2 i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font:700 15px var(--font-head);font-style:normal}
+.pay-muted{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.5}
+
+/* số tiền */
+.pay-amount{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px;border-radius:12px;background:var(--soft);margin-bottom:16px;text-align:center}
+.pay-amount span{font-size:13px;color:var(--muted)}
+.pay-amount strong{font:700 clamp(32px,7vw,42px)/1.1 var(--font-head);letter-spacing:.5px;color:var(--blue)}
+
+/* khung QR: luôn nền trắng để dễ quét cả khi dùng giao diện tối */
+.pay-qrbox{margin:0 auto;width:min(300px,100%);padding:12px;border-radius:14px;background:#fff;border:2px solid var(--blue)}
+.pay-qrbox img{display:block;width:100%;height:auto;border-radius:6px}
+.pay-hint{margin:12px 0 0;text-align:center;font-size:13.5px;color:var(--muted);line-height:1.5}
+.pay-save{display:flex;justify-content:center;margin:10px 0 18px;font-weight:600;font-size:14px;color:var(--blue);text-decoration:none}
+.pay-save:hover{text-decoration:underline}
+
+/* các dòng thông tin */
+.pay-rows{margin:0;display:grid}
+.pay-rows>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.pay-rows dt{font-size:14px;color:var(--muted);flex:none}
+.pay-rows dd{margin:0;display:flex;align-items:center;gap:8px;text-align:right;font-size:15px;min-width:0;word-break:break-word}
+.pay-memo{background:var(--soft);border-radius:10px;border-top:0!important;padding:11px 12px!important;margin-top:6px}
+.pay-memo dd b{font:700 18px var(--font-head);letter-spacing:.8px;color:var(--blue);word-break:break-word}
+.pay-copy{flex:none;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--blue);padding:5px 11px;font-weight:600;font-size:13px;cursor:pointer}
+.pay-copy:hover{background:var(--soft)}
+.pay-copy.ok{color:var(--ok);border-color:var(--ok)}
+.pay-warn{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:rgba(250,204,21,.18);color:#8a5a00;font-size:13px;line-height:1.5}
+html[data-theme='dark'] .pay-warn{color:#f5cf7a}
+
+/* bước 2 */
+.pay-actions{display:grid;gap:9px;margin-bottom:6px}
+.pay-btn{display:flex;align-items:center;justify-content:center;min-height:46px;border:0;border-radius:10px;padding:10px 16px;background:var(--blue);color:#fff;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer}
+.pay-btn.alt{background:var(--soft);color:var(--blue)}
+.pay-btn:hover{filter:brightness(1.06)}
+.pay-link{display:block;margin:12px auto 0;border:0;background:none;color:var(--muted);font-size:13.5px;text-decoration:underline;cursor:pointer}
+
+/* đơn hàng */
+.pay-order{padding:0}
+.pay-order summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 22px;font:700 18px var(--font-head);letter-spacing:.6px;text-transform:uppercase;cursor:pointer;list-style:none}
+.pay-order summary::-webkit-details-marker{display:none}
+.pay-order summary::after{content:'▾';margin-left:4px;color:var(--muted)}
+.pay-order summary span{flex:1}
+.pay-order summary b{text-transform:none;font:700 18px var(--font-head);white-space:nowrap}
+.pay-order[open] summary::after{transform:rotate(180deg)}
+.pay-order ul{list-style:none;margin:0;padding:0 22px}
+.pay-order li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+.pay-iname{font-weight:600;line-height:1.35}
+.pay-order li b{grid-row:1/3;grid-column:2;align-self:center}
+.pay-iqty{color:var(--muted);font-size:13px}
+.pay-total{display:flex;justify-content:space-between;align-items:baseline;padding:14px 22px 18px;border-top:2px solid var(--line);font-size:16px}
+.pay-total b{font:700 24px var(--font-head);color:var(--blue)}
+.pay-empty{max-width:440px;margin:30px auto;text-align:center}
+.pay-empty h1{margin:0 0 8px;font:700 26px var(--font-head);text-transform:uppercase}
+
+/* điện thoại: QR lên trước, bước 2 sau, đơn hàng cuối */
+@media(max-width:820px){
+  .pay-grid{grid-template-columns:1fr}
+  .pay-card{padding:18px}
+  .pay-card.pay-order{padding:0}
+  .pay-order summary{font-size:16px}
+  .pay-order summary{padding:14px 18px}
+  .pay-order ul{padding:0 18px}
+  .pay-total{padding:12px 18px 16px}
+  .pay-brand span{font-size:18px}
+}

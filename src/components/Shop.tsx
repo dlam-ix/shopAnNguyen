@@ -5,7 +5,8 @@ import { getSupabase } from '@/lib/supabase';
 import ThemeToggle from '@/components/ThemeToggle';
 import { fmtTime, money, norm, tagStyle } from '@/lib/format';
 import { buildQuery, parseQuery, type DealKey, type ShopQuery, type SortKey } from '@/lib/shopQuery';
-import { CONTACTS, PRIORITY_TAGS, SHOP_INFO, contactLink } from '@/lib/shopInfo';
+import { CONTACTS, PRIORITY_TAGS, SHOP_INFO } from '@/lib/shopInfo';
+import { CHECKOUT_KEY, newOrderCode } from '@/lib/payment';
 import '@/app/shop.css';
 
 export type ShopProduct = {
@@ -139,7 +140,6 @@ export default function Shop({
   const [cartKey, setCartKey] = useState<string | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [detail, setDetail] = useState<ShopProduct | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string; cart: boolean } | null>(null);
@@ -233,20 +233,16 @@ export default function Shop({
       return next;
     });
   }
-  function orderText() {
-    const rows = lines.map((l) => `- ${l.p.name} x${l.qty}: ${money(unit(l.p) * l.qty)}`);
-    return `Chào shop, mình muốn hỏi mua:\n${rows.join('\n')}\nTổng tạm tính: ${money(total)}\n(Giá tạm tính, nhờ shop xác nhận lại giúp mình)`;
-  }
-  // Chỉ sao chép; việc mở chat do thẻ <a> bên dưới đảm nhiệm nên trình duyệt không chặn được
-  function copyOrder() {
-    const text = orderText();
-    const copy = navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('no clipboard'));
-    copy
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 4000);
-      })
-      .catch(() => window.prompt('Sao chép nội dung này rồi gửi cho shop:', text));
+  // Lưu giỏ hiện tại rồi sang trang thanh toán (hiện QR)
+  function goCheckout() {
+    try {
+      localStorage.setItem(CHECKOUT_KEY, JSON.stringify({
+        code: newOrderCode(),
+        total,
+        items: lines.map((l) => ({ name: l.p.name, price: unit(l.p), qty: l.qty })),
+      }));
+    } catch { /* bỏ qua */ }
+    window.location.assign('/checkout');
   }
 
   async function shareProduct(p: ShopProduct) {
@@ -879,27 +875,9 @@ export default function Shop({
                   <strong>{money(total)}</strong>
                 </div>
                 <p className="cartnote">Giá có thể thay đổi, shop sẽ xác nhận lại trước khi chốt đơn.</p>
-                {CONTACTS.length ? (
-                  <div className="cartcontacts">
-                    {CONTACTS.map((c, i) => (
-                      <a
-                        key={c.url}
-                        className={`btn ${i > 0 ? 'secondary' : ''}`}
-                        href={contactLink(c.url, orderText())}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={copyOrder}
-                      >
-                        {c.label}
-                      </a>
-                    ))}
-                  </div>
-                ) : (
-                  <button className="btn" style={{ width: '100%' }} onClick={copyOrder}>
-                    Sao chép danh sách để gửi shop
-                  </button>
-                )}
-                {copied && <p className="notice success" style={{ marginTop: 10 }}>Đã sao chép danh sách. Nếu ô soạn tin còn trống, dán vào rồi gửi cho shop nhé.</p>}
+                <button className="btn" style={{ width: '100%' }} onClick={goCheckout}>
+                  Mua hàng
+                </button>
                 <button className="linkbtn" style={{ marginTop: 12 }} onClick={() => setCart({})}>Xóa toàn bộ giỏ</button>
               </>
             )}
