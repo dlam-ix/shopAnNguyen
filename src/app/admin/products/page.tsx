@@ -2,6 +2,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { uniqueSlug } from '@/lib/slug';
+import { deleteImage, uploadImage } from '@/lib/imageApi';
 
 type Product = {
   id: string;
@@ -14,7 +15,6 @@ type Product = {
 type Tag = { id: string; name: string };
 type Msg = { type: 'ok' | 'error'; text: string } | null;
 
-const BUCKET = 'product-images';
 const MAX_IMAGE = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -23,7 +23,7 @@ const norm = (s: string) =>
 const toggle = (list: string[], id: string) =>
   list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 const errText = (e: unknown) => (e as { message?: string } | null)?.message || 'Có lỗi xảy ra';
-// Thu nhỏ ảnh còn tối đa 1000px và lưu WebP, ảnh nhẹ đi nhiều lần mà nhìn gần như không đổi
+// Thu nhỏ ảnh còn tối đa 800px và lưu WebP, ảnh nhẹ đi nhiều lần mà nhìn gần như không đổi
 const MAX_SIDE = 800;
 async function compressImage(file: File): Promise<File> {
   const bmp = await createImageBitmap(file);
@@ -41,16 +41,6 @@ async function compressImage(file: File): Promise<File> {
   if (!blob || blob.size >= file.size) return file; // không nhẹ hơn thì giữ ảnh gốc
   const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
   return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.' + ext, { type: blob.type });
-}
-
-const extOf = (f: File) => (f.type === 'image/png' ? 'png' : f.type === 'image/webp' ? 'webp' : 'jpg');
-
-// Đường dẫn file trong bucket, suy ra từ link ảnh công khai
-function storagePath(url: string | null): string | null {
-  if (!url) return null;
-  const marker = `/${BUCKET}/`;
-  const i = url.indexOf(marker);
-  return i >= 0 ? decodeURIComponent(url.slice(i + marker.length).split('?')[0]) : null;
 }
 
 function useObjectUrl(file: File | null) {
@@ -195,7 +185,7 @@ export default function Products() {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
-    let uploadedPath: string | null = null;
+    let uploadedUrl: string | null = null;
     let createdId: string | null = null;
     try {
       const priceNum = Number(price);
@@ -205,12 +195,8 @@ export default function Products() {
 
       let image_url: string | null = null;
       if (image) {
-        uploadedPath = `products/${crypto.randomUUID()}.${extOf(image)}`;
-        const { error: upErr } = await supabase.storage
-          .from(BUCKET)
-          .upload(uploadedPath, image, { upsert: false, cacheControl: '31536000', contentType: image.type });
-        if (upErr) throw upErr;
-        image_url = supabase.storage.from(BUCKET).getPublicUrl(uploadedPath).data.publicUrl;
+        image_url = await uploadImage(image);
+        uploadedUrl = image_url;
       }
 
       const { data, error } = await supabase
@@ -240,7 +226,7 @@ export default function Products() {
     } catch (err) {
       // Hoàn tác: không để lại sản phẩm thiếu tag hoặc ảnh mồ côi
       if (createdId) await supabase.from('products').delete().eq('id', createdId);
-      if (uploadedPath) await supabase.storage.from(BUCKET).remove([uploadedPath]);
+      if (uploadedUrl) await deleteImage(uploadedUrl);
       setMsg({ type: 'error', text: errText(err) });
     } finally {
       setBusy(false);
@@ -267,19 +253,15 @@ export default function Products() {
     if (editImage && editImage.size > MAX_IMAGE) return setMsg({ type: 'error', text: 'Ảnh tối đa 5MB.' });
 
     setSaving(true);
-    let uploadedPath: string | null = null;
+    let uploadedUrl: string | null = null;
     let imageSaved = false;
     try {
       const update: Record<string, unknown> = {};
       if (newName !== p.name) update.name = newName;
       if (priceNum !== p.price) update.price = priceNum;
       if (editImage) {
-        uploadedPath = `products/${crypto.randomUUID()}.${extOf(editImage)}`;
-        const { error: upErr } = await supabase.storage
-          .from(BUCKET)
-          .upload(uploadedPath, editImage, { upsert: false, cacheControl: '31536000', contentType: editImage.type });
-        if (upErr) throw upErr;
-        update.image_url = supabase.storage.from(BUCKET).getPublicUrl(uploadedPath).data.publicUrl;
+        uploadedUrl = await uploadImage(editImage);
+        update.image_url = uploadedUrl;
       }
       if (Object.keys(update).length) {
         const { error } = await supabase.from('products').update(update).eq('id', p.id);
@@ -287,8 +269,7 @@ export default function Products() {
         if (editImage) {
           imageSaved = true;
           // Sản phẩm đã trỏ sang ảnh mới, xóa ảnh cũ để không tốn dung lượng
-          const oldPath = storagePath(p.image_url);
-          if (oldPath) await supabase.storage.from(BUCKET).remove([oldPath]);
+          await deleteImage(p.image_url);
         }
       }
       const old = p.product_tags.map((x) => x.tag_id);
@@ -309,7 +290,7 @@ export default function Products() {
       await load();
     } catch (err) {
       // Chưa lưu được ảnh mới vào sản phẩm thì bỏ file vừa tải lên
-      if (uploadedPath && !imageSaved) await supabase.storage.from(BUCKET).remove([uploadedPath]);
+      if (uploadedUrl && !imageSaved) await deleteImage(uploadedUrl);
       setMsg({ type: 'error', text: errText(err) });
     } finally {
       setSaving(false);
@@ -329,8 +310,7 @@ export default function Products() {
       setMsg({ type: 'error', text: error.message });
       return;
     }
-    const path = storagePath(p.image_url);
-    if (path) await supabase.storage.from(BUCKET).remove([path]);
+    await deleteImage(p.image_url);
     setMsg({ type: 'ok', text: 'Đã xóa sản phẩm.' });
     load();
   }
