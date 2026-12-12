@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 import { fmtTime, money, tagStyle } from '@/lib/format';
 import { CONTACTS, contactLink } from '@/lib/shopInfo';
+import { fixName } from '@/lib/fixName';
 import '@/app/shop.css';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,7 @@ const getProduct = cache(async (slug: string) => {
   const d = res.data;
   return {
     id: d.id as string,
-    name: d.name as string,
+    name: fixName(d.name as string),
     description: (d.description ?? null) as string | null,
     price: Number(d.price),
     old_price: d.old_price == null ? null : Number(d.old_price),

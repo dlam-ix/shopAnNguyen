@@ -3,6 +3,7 @@ import { getSupabase } from '@/lib/supabase';
 import Shop, { type ShopProduct } from '@/components/Shop';
 import ShopSkeleton from '@/components/ShopSkeleton';
 import { parseQuery } from '@/lib/shopQuery';
+import { fixName } from '@/lib/fixName';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,7 +51,7 @@ async function ShopData({ searchParams }: { searchParams: SearchParams }) {
       }
       return {
         id: p.id,
-        name: p.name,
+        name: fixName(p.name),
         slug: p.slug,
         description: p.description,
         price: Number(p.price),
