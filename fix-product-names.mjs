@@ -10,23 +10,29 @@ import { createClient } from '@supabase/supabase-js';
 const KEEP = new Set(['HG', 'MG', 'RG', 'PG', 'SD', 'RD', 'MB', 'EG', 'FM', 'GM', 'RX', 'MS', 'ZZ', 'XXX', 'OO', 'II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX', 'XI', 'XII', 'GP', 'AGE', 'SEED', 'UC', 'NT', 'ASW', 'G']);
 const GRADES = new Set(['HG', 'MG', 'RG', 'PG', 'SD', 'RD', 'MB', 'EG', 'FM']);
 
+// Các cụm luôn viết HOA toàn bộ, viết kiểu nào cũng được
+const PHRASES = /\b(metal build|robot spirits?)\b/gi;
+
 export function fixName(raw) {
   let name = raw.replace(/\s+/g, ' ').trim();
   const letters = name.replace(/[^A-Za-z]/g, '');
   const upper = letters.replace(/[^A-Z]/g, '');
   const allCaps = letters.length >= 4 && upper.length / letters.length >= 0.8;
+  // Gõ toàn chữ thường (hoặc chỉ hoa mỗi chữ đầu), ví dụ "Rg astray red dragon"
+  const lowerOnly = letters.length >= 4 && upper.length <= 1;
 
   const words = name.split(' ').map((w, i) => {
     // Từ đầu là dòng kit (hg, Hg, HG...) thì luôn viết HOA
-    if (i === 0 && GRADES.has(w.toUpperCase())) return w.toUpperCase();
-    if (!allCaps) return w; // tên đã viết hỗn hợp thì giữ nguyên
-    if (KEEP.has(w)) return w;
+    // Mã dòng kit (hg, mg, rg, pg, rd, mb...) luôn viết HOA, đứng ở đâu trong tên cũng vậy
+    if (GRADES.has(w.toUpperCase())) return w.toUpperCase();
+    if (!allCaps && !lowerOnly) return w; // tên đã viết hỗn hợp thì giữ nguyên
+    if (KEEP.has(lowerOnly ? w.toUpperCase() : w)) return w.toUpperCase();
     if (/^\d+(TH|ST|ND|RD)$/.test(w)) return w.toLowerCase();
     if (/\d/.test(w)) return w; // có số (GP01, X1, 2.0...) giữ nguyên
     // viết hoa chữ cái đầu mỗi cụm, kể cả sau dấu gạch ngang: TRANS-AM -> Trans-Am
     return w.toLowerCase().replace(/(^|[-/(])([a-z])/g, (_, a, b) => a + b.toUpperCase());
   });
-  return words.join(' ');
+  return words.join(' ').replace(PHRASES, (m) => m.toUpperCase());
 }
 
 if (process.argv[1] && process.argv[1].endsWith('fix-product-names.mjs')) {
