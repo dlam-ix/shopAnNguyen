@@ -31,6 +31,8 @@ const PRIO_COLORS: Record<string, [string, string]> = {
   rg: ['#f43f5e', '#f59e0b'],
   mg: ['#22c55e', '#14b8a6'],
   pg: ['#a855f7', '#ec4899'],
+  rd: ['#ef4444', '#d946ef'],
+  mb: ['#67e8f9', '#64748b'],
 };
 // Ảnh logo của 4 dòng ưu tiên (đặt trong public/grades/)
 const GRADE_IMG: Record<string, string> = {
@@ -38,6 +40,8 @@ const GRADE_IMG: Record<string, string> = {
   rg: '/grades/rg.webp',
   mg: '/grades/mg.webp',
   pg: '/grades/pg.webp',
+  rd: '/grades/rd.webp',
+  mb: '/grades/mb.webp',
 };
 const unit = (p: ShopProduct) => p.price;
 // Giá vừa đổi: 'up' = tăng, 'down' = giảm, null = chưa đổi

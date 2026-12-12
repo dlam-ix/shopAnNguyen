@@ -13,7 +13,7 @@ export const SHOP_INFO = {
 export const CONTACT_URL = process.env.NEXT_PUBLIC_CONTACT_URL;
 
 // 4 tag ưu tiên ở đầu menu (màu và hiệu ứng riêng), đúng thứ tự này. Các tag còn lại xếp theo số sản phẩm.
-export const PRIORITY_TAGS = ['HG', 'RG', 'MG', 'PG'];
+export const PRIORITY_TAGS = ['HG', 'RG', 'MG', 'PG', 'RD', 'MB'];
 
 export type Contact = { label: string; url: string };
 
