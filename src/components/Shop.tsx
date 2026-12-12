@@ -8,6 +8,7 @@ import { buildQuery, parseQuery, type DealKey, type ShopQuery, type SortKey } fr
 import { CONTACTS, PRIORITY_TAGS, SHOP_INFO } from '@/lib/shopInfo';
 import { CHECKOUT_KEY, newOrderCode } from '@/lib/payment';
 import '@/app/shop.css';
+import '@/app/shop-extra.css';
 
 export type ShopProduct = {
   id: string;
@@ -517,7 +518,6 @@ export default function Shop({
         </div>
       </header>
 
-      {/* ---------- menu: lọc nâng cao + tag ---------- */}
       {menuOpen && (
         <>
           <div className="gh-menu-overlay" onClick={() => setMenuOpen(false)} />
@@ -664,7 +664,7 @@ export default function Shop({
                   <div className="gh-hp-head">
                     <div>
                       <h2>Giảm giá</h2>
-                      <p>Mới cập nhật</p>
+                      <p>Giá vừa giảm</p>
                     </div>
                     <button className="gh-hp-more" onClick={() => { setDeal('down'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                       Xem tất cả ›
