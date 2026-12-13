@@ -109,3 +109,8 @@ html[data-theme='dark'] .pay-warn{color:#f5cf7a}
 .pay-opt-amount{font:700 clamp(26px,5vw,32px)/1.1 var(--font-head);color:var(--blue)}
 .pay-opt-sub{font-size:13.5px;line-height:1.5;color:var(--muted)}
 .pay-next{margin-top:2px}
+
+@media (max-width:700px){
+  .pay-next{position:sticky;bottom:0;z-index:5;padding-bottom:calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 16px rgba(0,0,0,.08)}
+  .pay-opt{min-height:64px}
+}
