@@ -19,14 +19,17 @@ export function fixName(raw: string): string {
 
   return name
     .split(' ')
-    .map((w, i) => {
+    .map((w) => {
       // Mã dòng kit (hg, mg, rg, pg, rd, mb...) luôn viết HOA, đứng ở đâu trong tên cũng vậy
       if (GRADES.has(w.toUpperCase())) return w.toUpperCase();
-      if (!allCaps && !lowerOnly) return w;
-      if (KEEP.has(lowerOnly ? w.toUpperCase() : w)) return w.toUpperCase();
-      if (/^\d+(TH|ST|ND|RD)$/.test(w)) return w.toLowerCase();
-      if (/\d/.test(w)) return w;
-      return w.toLowerCase().replace(/(^|[-/(])([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
+      // Tên gõ toàn hoa hoặc toàn thường thì chuẩn hóa cả từ; tên hỗn hợp chỉ viết hoa chữ cái đầu mỗi từ
+      const reset = allCaps || lowerOnly;
+      if (KEEP.has(w.toUpperCase()) && (reset || w === w.toUpperCase())) return w.toUpperCase();
+      if (/^\d+(TH|ST|ND|RD)$/i.test(w)) return w.toLowerCase();
+      if (/\d/.test(w)) return w; // có số (GP01, X1, 2.0...) giữ nguyên
+      const base = reset ? w.toLowerCase() : w;
+      // viết hoa chữ cái đầu mỗi từ, kể cả sau dấu gạch ngang: trans-am -> Trans-Am
+      return base.replace(/(^|[-/(])([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
     })
     .join(' ')
     .replace(PHRASES, (m) => m.toUpperCase());
