@@ -118,6 +118,8 @@ export default function Products() {
   const [tags, setTags] = useState<Tag[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
   const [search, setSearch] = useState('');
+  const [filterTags, setFilterTags] = useState<string[]>([]); // lọc theo tag (chọn nhiều = phải có đủ)
+  const [onlyNoTag, setOnlyNoTag] = useState(false);
 
   // form thêm
   const [showAdd, setShowAdd] = useState(false);
@@ -141,8 +143,16 @@ export default function Products() {
   const missingTag = items.filter((p) => !p.product_tags.length).length;
   const filtered = useMemo(() => {
     const q = norm(search.trim());
-    return q ? items.filter((p) => norm(p.name).includes(q)) : items;
-  }, [items, search]);
+    return items.filter((p) => {
+      if (q && !norm(p.name).includes(q)) return false;
+      if (onlyNoTag) return !p.product_tags.length;
+      if (filterTags.length) {
+        const ids = p.product_tags.map((x) => x.tag_id);
+        return filterTags.every((t) => ids.includes(t));
+      }
+      return true;
+    });
+  }, [items, search, filterTags, onlyNoTag]);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -424,7 +434,41 @@ export default function Products() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        <select
+          className="ad-input"
+          value=""
+          aria-label="Lọc theo tag"
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === '__none') { setOnlyNoTag(true); setFilterTags([]); }
+            else if (v) { setOnlyNoTag(false); setFilterTags((l) => (l.includes(v) ? l : [...l, v])); }
+          }}
+        >
+          <option value="">Lọc theo tag...</option>
+          <option value="__none">Chưa có tag ({missingTag})</option>
+          {tagGroups.map(([g, list]) => (
+            <optgroup key={g} label={g}>
+              {list.map((t) => (
+                <option key={t.id} value={t.id} disabled={filterTags.includes(t.id)}>{t.name}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
       </div>
+      {(filterTags.length > 0 || onlyNoTag) && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', margin: '0 0 12px' }}>
+          {onlyNoTag && (
+            <button type="button" className="btn secondary sm" onClick={() => setOnlyNoTag(false)}>Chưa có tag ✕</button>
+          )}
+          {filterTags.map((id) => (
+            <button key={id} type="button" className="btn secondary sm" onClick={() => setFilterTags((l) => l.filter((x) => x !== id))}>
+              {tagName.get(id) || id} ✕
+            </button>
+          ))}
+          <button type="button" className="btn secondary sm" onClick={() => { setFilterTags([]); setOnlyNoTag(false); }}>Xóa lọc</button>
+          <span className="muted">{filtered.length} sản phẩm</span>
+        </div>
+      )}
 
       <div className="panel tablewrap">
         <table className="ad-table">

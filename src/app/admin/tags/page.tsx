@@ -30,6 +30,8 @@ export default function Tags() {
   const [msg, setMsg] = useState<Msg>(null);
   const [sel, setSel] = useState<string[]>([]);
   const [target, setTarget] = useState('');
+  const [dragIds, setDragIds] = useState<string[]>([]);
+  const [overGroup, setOverGroup] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     let { data, error } = await s.from('tags').select('id,name,slug,group_name').order('name');
@@ -51,6 +53,7 @@ export default function Tags() {
   );
   const grouped = useMemo(() => {
     const map = new Map<string, Tag[]>();
+    for (const g of GROUP_ORDER) map.set(g, []);
     for (const t of items) {
       const g = t.group_name || 'Chưa có nhóm';
       map.set(g, [...(map.get(g) || []), t]);
@@ -87,6 +90,36 @@ export default function Tags() {
     if (g === null) return;
     const { error } = await s.from('tags').update({ group_name: g.trim() || null }).eq('id', t.id);
     setMsg(error ? { type: 'error', text: error.message.includes('group_name') ? NEED_COLUMN : error.message } : { type: 'ok', text: 'Đã đổi nhóm.' });
+    load();
+  }
+
+  async function rename(t: Tag) {
+    const input = window.prompt(`Đổi tên hashtag "${t.name}" thành:`, t.name);
+    if (input === null) return;
+    const clean = input.replace(/^#/, '').trim();
+    if (!clean || clean === t.name) return;
+    const slug = slugify(clean);
+    if (!slug) return setMsg({ type: 'error', text: 'Tên hashtag không hợp lệ.' });
+    const { error } = await s.from('tags').update({ name: clean, slug }).eq('id', t.id);
+    setMsg(error
+      ? { type: 'error', text: error.code === '23505' ? 'Đã có hashtag trùng tên này.' : error.message }
+      : { type: 'ok', text: `Đã đổi tên "${t.name}" → "${clean}".` });
+    load();
+  }
+
+  // Kéo thả: thả vào khung nhóm nào thì chuyển các hashtag đang kéo vào nhóm đó
+  async function dropOn(g: string) {
+    const ids = dragIds;
+    setDragIds([]);
+    setOverGroup(null);
+    if (!ids.length) return;
+    const newGroup = g === NO_GROUP ? null : g;
+    const moving = items.filter((t) => ids.includes(t.id) && (t.group_name || null) !== newGroup);
+    if (!moving.length) return;
+    const { error } = await s.from('tags').update({ group_name: newGroup }).in('id', moving.map((t) => t.id));
+    if (error) return setMsg({ type: 'error', text: error.message.includes('group_name') ? NEED_COLUMN : error.message });
+    setMsg({ type: 'ok', text: `Đã chuyển ${moving.length} hashtag vào "${g}".` });
+    setSel([]);
     load();
   }
 
@@ -161,7 +194,7 @@ export default function Tags() {
           <button type="button" className="btn secondary sm" onClick={autoGroup}>Tự xếp nhóm theo gợi ý</button>
         </div>
         <p className="muted" style={{ margin: '0 0 14px', fontSize: 13 }}>
-          Bấm vào hashtag để chọn nhiều cái, rồi chuyển cả loạt vào một nhóm. Nút ✎ đổi nhóm từng cái.
+          Kéo hashtag thả vào khung nhóm để chuyển nhóm. Bấm vào hashtag để chọn nhiều cái rồi kéo cả loạt (hoặc dùng thanh Chuyển). ✎ đổi tên, 📁 đổi nhóm, × xóa.
         </p>
         {sel.length > 0 && (
           <div className="ad-inline" style={{ position: 'sticky', top: 8, zIndex: 5, padding: 12, marginBottom: 16, borderRadius: 12, background: '#1f2c4d', border: '1px solid #3b5bdb' }}>
@@ -177,20 +210,43 @@ export default function Tags() {
           </div>
         )}
         {grouped.map(([g, list]) => (
-          <div key={g} style={{ marginBottom: 18 }}>
+          <div
+            key={g}
+            onDragOver={(e) => { e.preventDefault(); if (overGroup !== g) setOverGroup(g); }}
+            onDragLeave={() => setOverGroup((o) => (o === g ? null : o))}
+            onDrop={(e) => { e.preventDefault(); dropOn(g); }}
+            style={{
+              marginBottom: 14,
+              padding: 10,
+              borderRadius: 12,
+              border: overGroup === g ? '2px dashed #60a5fa' : '2px dashed transparent',
+              background: overGroup === g ? 'rgba(59,91,219,.18)' : undefined,
+              minHeight: 56,
+            }}
+          >
             <div className="ad-group">{g}</div>
             <div className="row" style={{ gap: 4 }}>
               {list.map((t) => (
                 <span
                   className="tag"
                   key={t.id}
-                  style={sel.includes(t.id) ? { background: '#3b5bdb', color: '#fff', outline: '2px solid #a9c0ff' } : undefined}
+                  draggable
+                  onDragStart={(e) => {
+                    // đang chọn nhiều và kéo 1 cái trong đó → kéo cả loạt
+                    setDragIds(sel.includes(t.id) ? sel : [t.id]);
+                    e.dataTransfer.setData('text/plain', t.name);
+                    e.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragEnd={() => { setDragIds([]); setOverGroup(null); }}
+                  style={{ cursor: 'grab', ...(sel.includes(t.id) ? { background: '#3b5bdb', color: '#fff', outline: '2px solid #a9c0ff' } : {}) }}
                 >
-                  <span onClick={() => pick(t.id)} style={{ cursor: 'pointer' }} title="Bấm để chọn">#{t.name}</span>{' '}
-                  <button className="iconbtn" onClick={() => changeGroup(t)} title="Đổi nhóm" aria-label={'Đổi nhóm ' + t.name}>✎</button>
+                  <span onClick={() => pick(t.id)} style={{ cursor: 'pointer' }} title="Bấm để chọn, kéo để chuyển nhóm">#{t.name}</span>{' '}
+                  <button className="iconbtn" onClick={() => rename(t)} title="Đổi tên" aria-label={'Đổi tên ' + t.name}>✎</button>
+                  <button className="iconbtn" onClick={() => changeGroup(t)} title="Đổi nhóm" aria-label={'Đổi nhóm ' + t.name}>📁</button>
                   <button className="iconbtn" onClick={() => del(t)} aria-label={'Xóa ' + t.name}>×</button>
                 </span>
               ))}
+              {!list.length && <span className="muted" style={{ fontSize: 13 }}>Kéo hashtag vào đây</span>}
             </div>
           </div>
         ))}
