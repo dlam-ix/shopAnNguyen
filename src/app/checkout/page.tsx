@@ -79,7 +79,7 @@ export default function CheckoutChoose() {
     },
     {
       id: 'half',
-      title: `Cọc ${pct}% (1/2)`,
+      title: `Cọc ${pct}%`,
       amount: amountFor('half', snap.total),
       lines: [`Cọc trước ${money(deposit)}`, `Còn lại ${money(rest)} thanh toán khi hàng về`],
     },
