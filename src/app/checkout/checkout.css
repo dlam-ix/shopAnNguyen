@@ -82,3 +82,14 @@ html[data-theme='dark'] .pay-warn{color:#f5cf7a}
   .pay-total{padding:12px 18px 16px}
   .pay-brand span{font-size:18px}
 }
+
+.pay-note{margin:-6px 0 16px;padding:10px 12px;border-radius:10px;background:rgba(96,165,250,.14);font-size:13.5px;line-height:1.55;text-align:center}
+.pay-note b{color:var(--blue)}
+.pay-steps{margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.6}
+.pay-steps li{margin:4px 0}
+.pay-split{display:grid;gap:6px;padding:0 22px 18px;font-size:14px}
+.pay-split div{display:flex;justify-content:space-between;gap:10px}
+.pay-split b{font-weight:700}
+@media(max-width:600px){.pay-split{padding:0 18px 16px}}
+
+.pay-zq{display:block;width:min(300px,80%);height:auto;margin:4px auto 14px;border-radius:14px}

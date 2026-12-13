@@ -755,7 +755,7 @@ export default function Shop({
             {(info.zalo || info.facebook || info.phone || CONTACTS.length > 0) && (
               <div>
                 <h5>Liên hệ</h5>
-                {info.zalo && <a href={info.zalo} target="_blank" rel="noopener noreferrer">Zalo</a>}
+                {info.zalo && <a href={info.zalo} target="_blank" rel="noopener noreferrer">Nhóm Zalo báo hàng</a>}
                 {info.facebook && <a href={info.facebook} target="_blank" rel="noopener noreferrer">Facebook</a>}
                 {info.phone && <a href={`tel:${info.phone.replace(/\s/g, '')}`}>{info.phone}</a>}
                 {!info.zalo && !info.facebook && CONTACTS.map((c) => (

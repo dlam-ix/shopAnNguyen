@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { CONTACTS, contactLink } from '@/lib/shopInfo';
-import { CHECKOUT_KEY, PAYMENT, qrUrl, transferNote } from '@/lib/payment';
+import { CONTACTS, SHOP_INFO, contactLink } from '@/lib/shopInfo';
+import { CHECKOUT_KEY, DEPOSIT_RATE, PAYMENT, depositOf, qrUrl, transferNote } from '@/lib/payment';
 import { money } from '@/lib/format';
 import '@/app/shop.css';
 import './checkout.css';
@@ -80,9 +80,12 @@ export default function Checkout() {
   }
 
   const note = transferNote(snap.items);
-  const img = qrFailed ? PAYMENT.qrImage : qrUrl(snap.total, note);
+  const deposit = depositOf(snap.total);
+  const rest = snap.total - deposit;
+  const pct = Math.round(DEPOSIT_RATE * 100);
+  const img = qrFailed ? PAYMENT.qrImage : qrUrl(deposit, note);
   const hasAmountInQr = !qrFailed && img !== PAYMENT.qrImage;
-  const msg = `Mình đã chuyển khoản đơn ${snap.code}, số tiền ${money(snap.total)}. Gửi shop bill ạ.`;
+  const msg = `Mình đã cọc ${pct}% đơn ${snap.code}, số tiền ${money(deposit)}. Phần còn lại ${money(rest)} mình sẽ thanh toán khi hàng về. Gửi shop bill ạ.`;
   const qty = snap.items.reduce((s, i) => s + i.qty, 0);
 
   return (
@@ -97,12 +100,15 @@ export default function Checkout() {
         <div className="pay-grid">
           {/* Bước 1: chuyển khoản */}
           <section className="pay-card pay-step1">
-            <h2><i>1</i> Quét mã QR để chuyển khoản</h2>
+            <h2><i>1</i> Quét mã QR để cọc</h2>
 
             <div className="pay-amount">
-              <span>Số tiền cần chuyển</span>
-              <strong>{money(snap.total)}</strong>
+              <span>Số tiền cọc ({pct}% giá trị đơn)</span>
+              <strong>{money(deposit)}</strong>
             </div>
+            <p className="pay-note">
+              Tổng đơn <b>{money(snap.total)}</b> · Cọc ngay <b>{money(deposit)}</b> · Còn lại <b>{money(rest)}</b> thanh toán nốt <b>khi hàng về</b>.
+            </p>
 
             <div className="pay-qrbox">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -118,12 +124,17 @@ export default function Checkout() {
             </a>
 
             <dl className="pay-rows">
-              {PAYMENT.bankName && <div><dt>Ngân hàng</dt><dd>{PAYMENT.bankName}</dd></div>}
-              {PAYMENT.accountNumber && (
-                <div><dt>Số tài khoản</dt><dd><b>{PAYMENT.accountNumber}</b><CopyBtn text={PAYMENT.accountNumber} /></dd></div>
+              {/* Thông tin tài khoản + số tiền đã có sẵn trong mã QR, chỉ hiện lại khi QR tự tạo bị lỗi */}
+              {!hasAmountInQr && (
+                <>
+                  {PAYMENT.bankName && <div><dt>Ngân hàng</dt><dd>{PAYMENT.bankName}</dd></div>}
+                  {PAYMENT.accountNumber && (
+                    <div><dt>Số tài khoản</dt><dd><b>{PAYMENT.accountNumber}</b><CopyBtn text={PAYMENT.accountNumber} /></dd></div>
+                  )}
+                  {PAYMENT.accountName && <div><dt>Chủ tài khoản</dt><dd>{PAYMENT.accountName}</dd></div>}
+                  <div><dt>Số tiền cọc</dt><dd><b>{money(deposit)}</b><CopyBtn text={String(deposit)} /></dd></div>
+                </>
               )}
-              {PAYMENT.accountName && <div><dt>Chủ tài khoản</dt><dd>{PAYMENT.accountName}</dd></div>}
-              <div><dt>Số tiền</dt><dd><b>{money(snap.total)}</b><CopyBtn text={String(snap.total)} /></dd></div>
               <div className="pay-memo"><dt>Nội dung CK</dt><dd><b>{note}</b><CopyBtn text={note} /></dd></div>
             </dl>
             <p className="pay-warn">Nhớ giữ đúng <b>nội dung chuyển khoản</b> để shop nhận ra đơn của bạn.</p>
@@ -133,9 +144,13 @@ export default function Checkout() {
           <div className="pay-side">
             <section className="pay-card pay-step2">
               <h2><i>2</i> Gửi bill cho shop</h2>
-              <p className="pay-muted">Chuyển xong, chụp màn hình bill và gửi shop kèm mã đơn <b>{snap.code}</b>.</p>
+              <ul className="pay-steps">
+                <li>Chuyển khoản cọc xong, <b>chụp màn hình bill</b>.</li>
+                <li>Gửi <b>ảnh bill kèm tin nhắn</b> cho shop qua nút bên dưới (tin nhắn đã soạn sẵn, có mã đơn <b>{snap.code}</b>).</li>
+                <li>Khi hàng về, shop báo và bạn thanh toán nốt <b>{money(rest)}</b>.</li>
+              </ul>
               <div className="pay-actions">
-                {CONTACTS.map((c, i) => (
+                {CONTACTS.filter((c) => !/zalo/i.test(c.label + c.url)).map((c, i) => (
                   <a
                     key={c.url}
                     className={`pay-btn ${i > 0 ? 'alt' : ''}`}
@@ -150,6 +165,18 @@ export default function Checkout() {
               </div>
               <button type="button" className="pay-link" onClick={done}>Đã gửi bill xong, xóa giỏ hàng</button>
             </section>
+
+            {SHOP_INFO.zalo && (
+              <section className="pay-card pay-step2 pay-step3">
+                <h2><i>3</i> Tham gia nhóm Zalo báo hàng về</h2>
+                <p className="pay-muted">Hàng về shop sẽ báo trong nhóm. Bạn quét mã QR bằng Zalo, hoặc bấm nút bên dưới để vào nhóm.</p>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="pay-zq" src="/zalo-group.jpg" alt="Mã QR nhóm Zalo báo hàng" />
+                <div className="pay-actions">
+                  <a className="pay-btn" href={SHOP_INFO.zalo} target="_blank" rel="noopener noreferrer">Vào nhóm Zalo báo hàng</a>
+                </div>
+              </section>
+            )}
 
             <details className="pay-card pay-order" open>
               <summary>
@@ -166,6 +193,10 @@ export default function Checkout() {
                 ))}
               </ul>
               <div className="pay-total"><span>Tổng cộng</span><b>{money(snap.total)}</b></div>
+              <div className="pay-split">
+                <div><span>Cọc {pct}% (chuyển bây giờ)</span><b>{money(deposit)}</b></div>
+                <div><span>Còn lại (trả khi hàng về)</span><b>{money(rest)}</b></div>
+              </div>
             </details>
           </div>
         </div>

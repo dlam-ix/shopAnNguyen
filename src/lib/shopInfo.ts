@@ -1,6 +1,6 @@
 // Thông tin hiện ở chân trang. Mục nào để trống '' thì tự ẩn.
 export const SHOP_INFO = {
-  zalo: 'https://zalo.me/g/3qlgvjwggg8wahc8rrgu',
+  zalo: 'https://zalo.me/g/3qlgvjwggg8wahc8rrgu', // link NHÓM Zalo báo hàng (dán link nhóm khác vào đây nếu cần đổi)
   facebook: 'https://www.facebook.com/profile.php?id=100010954092804',
   phone: '',     // ví dụ: '0901 234 567'
   address: '',   // ví dụ: '123 Đường ABC, Hải Dương'
@@ -20,7 +20,7 @@ export type Contact = { label: string; url: string };
 // Các nút "Nhắn shop" hiện ở giỏ hàng và trang sản phẩm
 export const CONTACTS: Contact[] = [
   CONTACT_URL ? { label: 'Nhắn shop', url: CONTACT_URL } : null,
-  SHOP_INFO.zalo && SHOP_INFO.zalo !== CONTACT_URL ? { label: 'Nhắn qua Zalo', url: SHOP_INFO.zalo } : null,
+  SHOP_INFO.zalo && SHOP_INFO.zalo !== CONTACT_URL ? { label: 'Vào nhóm Zalo báo hàng', url: SHOP_INFO.zalo } : null,
   SHOP_INFO.facebook && SHOP_INFO.facebook !== CONTACT_URL ? { label: 'Nhắn qua Messenger', url: SHOP_INFO.facebook } : null,
 ].filter((c): c is Contact => c !== null);
 

@@ -7,6 +7,10 @@ export const PAYMENT = {
   qrImage: '/qr.png',           // ảnh QR của bạn (đặt trong thư mục public/), dùng khi chưa điền vietqrBank
 };
 
+// Khách cọc bao nhiêu phần tổng đơn trước (0.5 = 1/2). Phần còn lại trả khi hàng về.
+export const DEPOSIT_RATE = 0.5;
+export const depositOf = (total: number) => Math.round(total * DEPOSIT_RATE);
+
 export const CHECKOUT_KEY = 'list-order-checkout';
 
 // Mã đơn ngắn để khách ghi vào nội dung chuyển khoản, shop đối chiếu cho dễ
