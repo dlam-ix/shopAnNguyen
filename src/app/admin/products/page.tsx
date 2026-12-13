@@ -13,7 +13,7 @@ type Product = {
   image_url: string | null;
   product_tags: { tag_id: string }[];
 };
-type Tag = { id: string; name: string };
+type Tag = { id: string; name: string; group_name?: string | null };
 type Msg = { type: 'ok' | 'error'; text: string } | null;
 
 const MAX_IMAGE = 5 * 1024 * 1024;
@@ -25,6 +25,18 @@ const vndText = (raw: string) => {
   const n = Number(raw);
   return raw.trim() && Number.isFinite(n) && n > 0 ? `= ${toVnd(n).toLocaleString('vi-VN')}đ` : '';
 };
+
+// Gom hashtag theo nhóm để chọn cho dễ: Dòng sản phẩm, Series, Hãng, Event... rồi các nhóm khác, "Chưa có nhóm" cuối
+const GROUP_ORDER = ['Dòng sản phẩm', 'Series', 'Hãng', 'Event'];
+function groupTags(tags: Tag[]): [string, Tag[]][] {
+  const map = new Map<string, Tag[]>();
+  for (const t of tags) {
+    const g = t.group_name || 'Chưa có nhóm';
+    map.set(g, [...(map.get(g) || []), t]);
+  }
+  const rank = (g: string) => (g === 'Chưa có nhóm' ? 1000 : GROUP_ORDER.indexOf(g) >= 0 ? GROUP_ORDER.indexOf(g) : 100);
+  return Array.from(map.entries()).sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, 'vi'));
+}
 
 const norm = (s: string) =>
   s.toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -124,6 +136,7 @@ export default function Products() {
   const [editImage, setEditImage] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const tagGroups = useMemo(() => groupTags(tags), [tags]);
   const tagName = useMemo(() => new Map(tags.map((t) => [t.id, t.name])), [tags]);
   const missingTag = items.filter((p) => !p.product_tags.length).length;
   const filtered = useMemo(() => {
@@ -138,8 +151,14 @@ export default function Products() {
       .order('created_at', { ascending: false });
     if (error) setMsg({ type: 'error', text: error.message });
     setItems((data as Product[]) || []);
-    const { data: t } = await supabase.from('tags').select('id,name').order('name');
-    setTags(t || []);
+    const r1: any = await supabase.from('tags').select('id,name,group_name').order('name');
+    let tagRows: any[] | null = r1.data;
+    if (r1.error) {
+      // chưa có cột group_name thì lấy bản không có nhóm
+      const r2: any = await supabase.from('tags').select('id,name').order('name');
+      tagRows = r2.data;
+    }
+    setTags((tagRows as Tag[]) || []);
   }, [supabase]);
 
   useEffect(() => { load(); }, [load]);
@@ -368,19 +387,24 @@ export default function Products() {
             </div>
             <div className="field">
               <label>Hashtag * (chọn ít nhất 1)</label>
-              <div className="ad-chips">
-                {tags.map((t) => (
-                  <button
-                    type="button"
-                    key={t.id}
-                    className={`chip ${selected.includes(t.id) ? 'active' : ''}`}
-                    onClick={() => setSelected((old) => toggle(old, t.id))}
-                  >
-                    #{t.name}
-                  </button>
-                ))}
-                {!tags.length && <span className="muted">Chưa có hashtag nào. Hãy tạo ở mục Hashtag trước.</span>}
-              </div>
+              {tagGroups.map(([g, list]) => (
+                <div key={g} style={{ marginBottom: 10 }}>
+                  <div className="ad-group">{g}</div>
+                  <div className="ad-chips">
+                    {list.map((t) => (
+                      <button
+                        type="button"
+                        key={t.id}
+                        className={`chip ${selected.includes(t.id) ? 'active' : ''}`}
+                        onClick={() => setSelected((old) => toggle(old, t.id))}
+                      >
+                        #{t.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              {!tags.length && <span className="muted">Chưa có hashtag nào. Hãy tạo ở mục Hashtag trước.</span>}
             </div>
             <button className="btn" disabled={busy || !tags.length}>{busy ? 'Đang lưu...' : 'Thêm sản phẩm'}</button>
           </form>
@@ -467,18 +491,23 @@ export default function Products() {
                         </div>
                         <div className="field">
                           <label>Hashtag (chọn ít nhất 1)</label>
-                          <div className="ad-chips">
-                            {tags.map((t) => (
-                              <button
-                                type="button"
-                                key={t.id}
-                                className={`chip ${editTags.includes(t.id) ? 'active' : ''}`}
-                                onClick={() => setEditTags((old) => toggle(old, t.id))}
-                              >
-                                #{t.name}
-                              </button>
-                            ))}
-                          </div>
+                          {tagGroups.map(([g, list]) => (
+                            <div key={g} style={{ marginBottom: 10 }}>
+                              <div className="ad-group">{g}</div>
+                              <div className="ad-chips">
+                                {list.map((t) => (
+                                  <button
+                                    type="button"
+                                    key={t.id}
+                                    className={`chip ${editTags.includes(t.id) ? 'active' : ''}`}
+                                    onClick={() => setEditTags((old) => toggle(old, t.id))}
+                                  >
+                                    #{t.name}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
                         </div>
                         <div className="row">
                           <button className="btn sm" disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu'}</button>

@@ -6,6 +6,19 @@ import { slugify } from '@/lib/slug';
 type Tag = { id: string; name: string; slug: string; group_name: string | null };
 type Msg = { type: 'ok' | 'error'; text: string } | null;
 
+// Thứ tự nhóm hiển thị (nhóm khác xếp sau theo A-Z, "Chưa có nhóm" luôn cuối)
+const GROUP_ORDER = ['Dòng sản phẩm', 'Series', 'Hãng', 'Event'];
+const NO_GROUP = 'Chưa có nhóm';
+
+// Gợi ý xếp nhóm một lần bấm (chỉ áp cho hashtag CHƯA có nhóm). Tên so sánh không phân biệt hoa thường.
+const SUGGEST: Record<string, string[]> = {
+  'Dòng sản phẩm': ['HG', 'RG', 'MG', 'PG', 'SD', 'EG', 'RD', 'MB', 'FM', 'HGBC', 'MGEX', 'MGSD', 'PGU', 'MG VERKA', 'RE/100',
+    '30MM', '30MF', '30MP', '30MS', '30MM-OPTION', 'FIGURE', 'FRS', 'GFF', 'MODEL KIT'],
+  'Series': ['00', 'AGE', 'BD', 'BD:RISE', 'BF', 'BF:TRY', 'AFTER WARS X', 'G-SELF', 'GQUX', 'IBO', 'SEED', 'THUNDERBOLT',
+    'TURN A', 'TWFM', 'UC', 'WING', 'MSV', 'GUNDAM BREAKER BATTLOUGE', 'BUILDMETAVERSE', 'AC6'],
+  'Hãng': ['PBANDAI', 'KOTOBUKIYA', 'ICHIBANJI', 'GUNDAMBASE'],
+};
+
 const NEED_COLUMN =
   'Chưa có cột group_name. Chạy trong Supabase SQL Editor: alter table public.tags add column if not exists group_name text;';
 
@@ -15,6 +28,8 @@ export default function Tags() {
   const [group, setGroup] = useState('');
   const [items, setItems] = useState<Tag[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
+  const [sel, setSel] = useState<string[]>([]);
+  const [target, setTarget] = useState('');
 
   const load = useCallback(async () => {
     let { data, error } = await s.from('tags').select('id,name,slug,group_name').order('name');
@@ -40,9 +55,8 @@ export default function Tags() {
       const g = t.group_name || 'Chưa có nhóm';
       map.set(g, [...(map.get(g) || []), t]);
     }
-    return Array.from(map.entries()).sort(([a], [b]) =>
-      a === 'Chưa có nhóm' ? 1 : b === 'Chưa có nhóm' ? -1 : a.localeCompare(b, 'vi'),
-    );
+    const rank = (g: string) => (g === NO_GROUP ? 1000 : GROUP_ORDER.indexOf(g) >= 0 ? GROUP_ORDER.indexOf(g) : 100);
+    return Array.from(map.entries()).sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, 'vi'));
   }, [items]);
 
   async function add(e: React.FormEvent) {
@@ -76,6 +90,43 @@ export default function Tags() {
     load();
   }
 
+  function pick(id: string) {
+    setSel((old) => (old.includes(id) ? old.filter((x) => x !== id) : [...old, id]));
+  }
+
+  // Chuyển nhiều hashtag đã chọn vào một nhóm (để trống = bỏ nhóm)
+  async function moveSelected() {
+    if (!sel.length) return;
+    const g = target.trim();
+    const { error } = await s.from('tags').update({ group_name: g || null }).in('id', sel);
+    if (error) return setMsg({ type: 'error', text: error.message.includes('group_name') ? NEED_COLUMN : error.message });
+    setMsg({ type: 'ok', text: g ? `Đã chuyển ${sel.length} hashtag vào nhóm "${g}".` : `Đã bỏ nhóm của ${sel.length} hashtag.` });
+    setSel([]);
+    setTarget('');
+    load();
+  }
+
+  // Tự xếp nhóm theo gợi ý cho các hashtag chưa có nhóm
+  async function autoGroup() {
+    const plan: { g: string; ids: string[]; names: string[] }[] = [];
+    for (const [g, names] of Object.entries(SUGGEST)) {
+      const set = new Set(names.map((n) => n.toUpperCase()));
+      const hit = items.filter((t) => !t.group_name && set.has(t.name.toUpperCase()));
+      if (hit.length) plan.push({ g, ids: hit.map((t) => t.id), names: hit.map((t) => t.name) });
+    }
+    if (!plan.length) return setMsg({ type: 'ok', text: 'Không còn hashtag nào cần xếp theo gợi ý.' });
+    const text = plan.map((x) => `• ${x.g} (${x.ids.length}): ${x.names.join(', ')}`).join('\n');
+    if (!confirm(`Sẽ xếp nhóm như sau (chỉ hashtag chưa có nhóm):\n\n${text}\n\nĐồng ý?`)) return;
+    let n = 0;
+    for (const x of plan) {
+      const { error } = await s.from('tags').update({ group_name: x.g }).in('id', x.ids);
+      if (error) return setMsg({ type: 'error', text: error.message.includes('group_name') ? NEED_COLUMN : error.message });
+      n += x.ids.length;
+    }
+    setMsg({ type: 'ok', text: `Đã xếp nhóm cho ${n} hashtag. Những hashtag còn lại bạn tự chọn rồi chuyển nhóm.` });
+    load();
+  }
+
   async function del(t: Tag) {
     if (!confirm(`Xóa hashtag ${t.name}?`)) return;
     const { error } = await s.from('tags').delete().eq('id', t.id);
@@ -105,14 +156,37 @@ export default function Tags() {
       </div>
 
       <div className="panel" style={{ padding: 20 }}>
-        <h3 style={{ margin: '0 0 16px' }}>Hashtag hiện có ({items.length})</h3>
+        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+          <h3 style={{ margin: 0 }}>Hashtag hiện có ({items.length})</h3>
+          <button type="button" className="btn secondary sm" onClick={autoGroup}>Tự xếp nhóm theo gợi ý</button>
+        </div>
+        <p className="muted" style={{ margin: '0 0 14px', fontSize: 13 }}>
+          Bấm vào hashtag để chọn nhiều cái, rồi chuyển cả loạt vào một nhóm. Nút ✎ đổi nhóm từng cái.
+        </p>
+        {sel.length > 0 && (
+          <div className="ad-inline" style={{ position: 'sticky', top: 8, zIndex: 5, padding: 12, marginBottom: 16, borderRadius: 12, background: '#1f2c4d', border: '1px solid #3b5bdb' }}>
+            <div className="field grow" style={{ margin: 0 }}>
+              <label>Đã chọn {sel.length} hashtag → chuyển vào nhóm</label>
+              <input list="tag-groups2" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Chọn hoặc gõ tên nhóm (để trống = bỏ nhóm)" />
+              <datalist id="tag-groups2">
+                {Array.from(new Set([...GROUP_ORDER, ...groupNames])).map((g) => <option key={g} value={g} />)}
+              </datalist>
+            </div>
+            <button type="button" className="btn" onClick={moveSelected}>Chuyển</button>
+            <button type="button" className="btn secondary" onClick={() => setSel([])}>Bỏ chọn</button>
+          </div>
+        )}
         {grouped.map(([g, list]) => (
           <div key={g} style={{ marginBottom: 18 }}>
             <div className="ad-group">{g}</div>
             <div className="row" style={{ gap: 4 }}>
               {list.map((t) => (
-                <span className="tag" key={t.id}>
-                  #{t.name}{' '}
+                <span
+                  className="tag"
+                  key={t.id}
+                  style={sel.includes(t.id) ? { background: '#3b5bdb', color: '#fff', outline: '2px solid #a9c0ff' } : undefined}
+                >
+                  <span onClick={() => pick(t.id)} style={{ cursor: 'pointer' }} title="Bấm để chọn">#{t.name}</span>{' '}
                   <button className="iconbtn" onClick={() => changeGroup(t)} title="Đổi nhóm" aria-label={'Đổi nhóm ' + t.name}>✎</button>
                   <button className="iconbtn" onClick={() => del(t)} aria-label={'Xóa ' + t.name}>×</button>
                 </span>
