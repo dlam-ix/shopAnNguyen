@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { uniqueSlug } from '@/lib/slug';
 import { deleteImage, uploadImage } from '@/lib/imageApi';
+import { fixName } from '@/lib/fixName';
 
 type Product = {
   id: string;
@@ -17,6 +18,13 @@ type Msg = { type: 'ok' | 'error'; text: string } | null;
 
 const MAX_IMAGE = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+// Nhập giá theo nghìn đồng cho nhanh: gõ 1270 -> 1.270.000đ. Gõ đủ số (từ 10000 trở lên) thì giữ nguyên.
+const toVnd = (n: number) => (n > 0 && n < 10000 ? n * 1000 : n);
+const vndText = (raw: string) => {
+  const n = Number(raw);
+  return raw.trim() && Number.isFinite(n) && n > 0 ? `= ${toVnd(n).toLocaleString('vi-VN')}đ` : '';
+};
 
 const norm = (s: string) =>
   s.toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -188,7 +196,7 @@ export default function Products() {
     let uploadedUrl: string | null = null;
     let createdId: string | null = null;
     try {
-      const priceNum = Number(price);
+      const priceNum = toVnd(Number(price));
       if (!Number.isFinite(priceNum) || priceNum < 0) throw new Error('Giá bán không hợp lệ.');
       if (!selected.length) throw new Error('Mỗi sản phẩm phải có ít nhất 1 hashtag.');
       if (image && image.size > MAX_IMAGE) throw new Error('Ảnh tối đa 5MB.');
@@ -202,7 +210,7 @@ export default function Products() {
       const { data, error } = await supabase
         .from('products')
         .insert({
-          name: name.trim(),
+          name: fixName(name),
           slug: uniqueSlug(name),
           price: priceNum,
           stock: 0, // cột này trong DB vẫn bắt buộc nhưng không còn dùng
@@ -244,8 +252,9 @@ export default function Products() {
   }
 
   async function saveEdit(p: Product) {
-    const newName = editName.trim();
-    const priceNum = Number(editPrice);
+    const newName = fixName(editName);
+    // Giá không đổi thì giữ nguyên; chỉ nhân 1000 khi bạn gõ giá mới
+    const priceNum = editPrice.trim() === String(p.price) ? p.price : toVnd(Number(editPrice));
     if (!newName) return setMsg({ type: 'error', text: 'Tên sản phẩm không được để trống.' });
     if (!editPrice.trim() || !Number.isFinite(priceNum) || priceNum < 0)
       return setMsg({ type: 'error', text: 'Giá bán không hợp lệ.' });
@@ -339,7 +348,8 @@ export default function Products() {
               </div>
               <div className="field">
                 <label>Giá bán (VNĐ) *</label>
-                <input type="number" min="0" required value={price} onChange={(e) => setPrice(e.target.value)} />
+                <input type="number" min="0" required value={price} onChange={(e) => setPrice(e.target.value)} placeholder="VD: gõ 1270 = 1.270.000đ" />
+                {vndText(price) && <small className="muted">{vndText(price)}</small>}
               </div>
             </div>
             <div className="field">
@@ -441,6 +451,7 @@ export default function Products() {
                           <div className="field">
                             <label>Giá bán (VNĐ)</label>
                             <input type="number" min="0" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} />
+                            {editPrice.trim() !== String(p.price) && vndText(editPrice) && <small className="muted">{vndText(editPrice)}</small>}
                           </div>
                         </div>
                         <div className="field">
