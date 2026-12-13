@@ -1,9 +1,20 @@
 import './globals.css';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 
 export const metadata: Metadata = {
   title: 'List Order',
   description: 'Cửa hàng mô hình lắp ráp và Gunpla',
+};
+
+// Điện thoại: vẽ tràn cả vùng tai thỏ (dùng safe-area trong CSS), màu thanh trình duyệt theo giao diện
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#070a22' },
+  ],
 };
 
 // Chạy trước khi trang hiện ra để không bị nháy sáng khi người dùng đã chọn giao diện tối

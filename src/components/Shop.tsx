@@ -173,6 +173,16 @@ export default function Shop({
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [menuOpen]);
 
+  // Giỏ hàng: Esc để đóng, khóa cuộn nền
+  useEffect(() => {
+    if (!cartOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setCartOpen(false); };
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [cartOpen]);
+
   // Mỗi tài khoản (và khách chưa đăng nhập) có giỏ riêng, tránh lẫn giỏ khi đổi tài khoản trên cùng một máy
   useEffect(() => {
     let active = true;
@@ -508,8 +518,10 @@ export default function Shop({
           </div>
 
           <div className="gh-right">
-            <ThemeToggle />
-            <AuthNav />
+            <span className="gh-acct">
+              <ThemeToggle />
+              <AuthNav />
+            </span>
             <button className="gh-cartbtn" aria-label={count > 0 ? `Giỏ hàng (${count} món)` : 'Giỏ hàng'} onClick={() => setCartOpen(true)}>
               <CartIcon />
               {count > 0 && <span className="badge pop" key={count}>{count}</span>}
@@ -528,6 +540,12 @@ export default function Shop({
             </div>
 
             <div className="gh-menu-body">
+              {/* điện thoại: tài khoản + đổi giao diện nằm trong menu cho header gọn */}
+              <section className="gh-menu-acct">
+                <AuthNav />
+                <ThemeToggle />
+              </section>
+
               {catNames.length > 0 && (
                 <section>
                   <h4>Dòng nổi bật</h4>
@@ -842,9 +860,9 @@ export default function Shop({
       {cartOpen && (
         <>
           <div className="overlay" onClick={() => setCartOpen(false)} />
-          <aside className="drawer" role="dialog" aria-label="Giỏ hàng">
-            <div className="between">
-              <h2 style={{ margin: 0 }}>Giỏ hàng</h2>
+          <aside className="drawer gh-cart" role="dialog" aria-modal="true" aria-label="Giỏ hàng">
+            <div className="between gh-cart-head">
+              <h2 style={{ margin: 0 }}>Giỏ hàng{count > 0 && <small> ({count})</small>}</h2>
               <button className="btn secondary" onClick={() => setCartOpen(false)}>Đóng</button>
             </div>
 
@@ -870,15 +888,17 @@ export default function Shop({
                     </div>
                   ))}
                 </div>
-                <div className="carttotal between">
-                  <span>Tạm tính</span>
-                  <strong>{money(total)}</strong>
+                <button className="linkbtn gh-cart-clear" onClick={() => setCart({})}>Xóa toàn bộ giỏ</button>
+                <div className="gh-cart-foot">
+                  <div className="carttotal between">
+                    <span>Tạm tính</span>
+                    <strong>{money(total)}</strong>
+                  </div>
+                  <p className="cartnote">Giá có thể thay đổi, shop sẽ xác nhận lại trước khi chốt đơn.</p>
+                  <button className="btn" style={{ width: '100%' }} onClick={goCheckout}>
+                    Mua hàng
+                  </button>
                 </div>
-                <p className="cartnote">Giá có thể thay đổi, shop sẽ xác nhận lại trước khi chốt đơn.</p>
-                <button className="btn" style={{ width: '100%' }} onClick={goCheckout}>
-                  Mua hàng
-                </button>
-                <button className="linkbtn" style={{ marginTop: 12 }} onClick={() => setCart({})}>Xóa toàn bộ giỏ</button>
               </>
             )}
           </aside>
