@@ -45,3 +45,27 @@ html[data-theme='dark']{--tile:rgba(255,255,255,.07);--tile-shadow:0 6px 14px rg
   .gh-menu-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
   .gh-menu-foot button{min-height:44px}
 }
+
+/* ===== Thu nhỏ ~50% trên điện thoại ===== */
+@media (max-width:700px){
+  /* khối NEW / GIẢM GIÁ */
+  .gh-hp{gap:5px!important;padding:6px!important;border-width:2px!important;border-radius:10px!important}
+  .gh-hp-head h2{font-size:14px!important;letter-spacing:.5px!important}
+  .gh-hp-head p{font-size:10px!important;margin-top:1px!important}
+  .gh-hp-more{font-size:10px!important}
+  .gh-hero-main .gh-hp-items,.gh-hero-main:not(.two) .gh-hp-items{grid-auto-columns:76px!important;gap:6px!important;padding:6px!important;border-radius:8px!important}
+  .gh-hi{gap:2px!important}
+  .gh-hi-img{padding:3px!important;border-radius:6px!important}
+  .gh-hi-price{font-size:12px!important}
+  .gh-hi-old{font-size:9px!important}
+  .gh-hi-name{font-size:10px!important;line-height:1.25!important}
+  /* logo tag trong menu */
+  .gh-prio{grid-template-columns:repeat(auto-fill,98px)!important;justify-content:start;gap:8px!important}
+  .gh-prio-btn{border-radius:9px!important}
+  .gh-prio-img,.gh-prio-txt{border-radius:7px 7px 3px 3px!important;font-size:15px!important}
+  .gh-prio-btn i.gh-prio-n{font-size:10px!important;padding:3px 0 4px!important}
+  .gh-prio-btn .gh-prio-ok{width:16px!important;height:16px!important;font-size:10px!important;top:4px!important;right:5px!important}
+}
+
+/* Ẩn vạch 4 màu trên cùng */
+.gh-stripe{display:none!important}
