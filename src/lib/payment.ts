@@ -11,6 +11,9 @@ export const PAYMENT = {
 export const DEPOSIT_RATE = 0.5;
 export const depositOf = (total: number) => Math.round(total * DEPOSIT_RATE);
 
+
+export type Plan = 'full' | 'half';
+export const amountFor = (plan: Plan, total: number) => (plan === 'full' ? total : depositOf(total));
 export const CHECKOUT_KEY = 'list-order-checkout';
 
 // Mã đơn ngắn để khách ghi vào nội dung chuyển khoản, shop đối chiếu cho dễ

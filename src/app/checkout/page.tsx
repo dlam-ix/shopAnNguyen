@@ -1,50 +1,35 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { CONTACTS, SHOP_INFO, contactLink } from '@/lib/shopInfo';
-import { CHECKOUT_KEY, DEPOSIT_RATE, PAYMENT, depositOf, qrUrl, transferNote } from '@/lib/payment';
+import { CHECKOUT_KEY, DEPOSIT_RATE, amountFor, depositOf, type Plan } from '@/lib/payment';
 import { money } from '@/lib/format';
 import '@/app/shop.css';
 import './checkout.css';
 
-type Snapshot = { code: string; total: number; items: { name: string; price: number; qty: number }[] };
+type Snapshot = { code: string; total: number; plan?: Plan; items: { name: string; price: number; qty: number }[] };
 
-function CopyBtn({ text }: { text: string }) {
-  const [ok, setOk] = useState(false);
-  return (
-    <button
-      type="button"
-      className={`pay-copy ${ok ? 'ok' : ''}`}
-      onClick={() => {
-        const done = () => { setOk(true); setTimeout(() => setOk(false), 1600); };
-        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done).catch(() => window.prompt('Sao chép:', text));
-        else window.prompt('Sao chép:', text);
-      }}
-    >
-      {ok ? '✓ Đã chép' : 'Chép'}
-    </button>
-  );
-}
-
-export default function Checkout() {
+export default function CheckoutChoose() {
   const [snap, setSnap] = useState<Snapshot | null | undefined>(undefined);
-  const [qrFailed, setQrFailed] = useState(false);
+  const [plan, setPlan] = useState<Plan>('full');
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(CHECKOUT_KEY);
       const d = raw ? JSON.parse(raw) : null;
-      setSnap(d && Array.isArray(d.items) && d.items.length ? d : null);
+      if (d && Array.isArray(d.items) && d.items.length) {
+        setSnap(d);
+        if (d.plan === 'half' || d.plan === 'full') setPlan(d.plan);
+      } else setSnap(null);
     } catch {
       setSnap(null);
     }
   }, []);
 
-  function done() {
+  function next() {
+    if (!snap) return;
     try {
-      localStorage.removeItem(CHECKOUT_KEY);
-      Object.keys(localStorage).filter((k) => k.startsWith('list-order-cart')).forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem(CHECKOUT_KEY, JSON.stringify({ ...snap, plan }));
     } catch { /* bỏ qua */ }
-    window.location.assign('/');
+    window.location.assign('/checkout/pay');
   }
 
   const header = (
@@ -79,126 +64,79 @@ export default function Checkout() {
     );
   }
 
-  const note = transferNote(snap.items);
   const deposit = depositOf(snap.total);
   const rest = snap.total - deposit;
   const pct = Math.round(DEPOSIT_RATE * 100);
-  const img = qrFailed ? PAYMENT.qrImage : qrUrl(deposit, note);
-  const hasAmountInQr = !qrFailed && img !== PAYMENT.qrImage;
-  const msg = `Mình đã cọc ${pct}% đơn ${snap.code}, số tiền ${money(deposit)}. Phần còn lại ${money(rest)} mình sẽ thanh toán khi hàng về. Gửi shop bill ạ.`;
   const qty = snap.items.reduce((s, i) => s + i.qty, 0);
+
+  const options: { id: Plan; title: string; badge?: string; amount: number; lines: string[] }[] = [
+    {
+      id: 'full',
+      title: 'Cọc full',
+      badge: 'Freeship',
+      amount: amountFor('full', snap.total),
+      lines: ['Chuyển khoản đủ một lần', 'Được freeship', 'Không cần trả thêm khi hàng về'],
+    },
+    {
+      id: 'half',
+      title: `Cọc ${pct}% (1/2)`,
+      amount: amountFor('half', snap.total),
+      lines: [`Cọc trước ${money(deposit)}`, `Còn lại ${money(rest)} thanh toán khi hàng về`],
+    },
+  ];
 
   return (
     <div className="gh pay">
       {header}
       <main className="pay-main">
         <div className="pay-title">
-          <h1>Thanh toán</h1>
+          <h1>Chọn cách thanh toán</h1>
           <span className="pay-code">Mã đơn <b>{snap.code}</b></span>
         </div>
 
         <div className="pay-grid">
-          {/* Bước 1: chuyển khoản */}
-          <section className="pay-card pay-step1">
-            <h2><i>1</i> Quét mã QR để cọc</h2>
-
-            <div className="pay-amount">
-              <span>Số tiền cọc ({pct}% giá trị đơn)</span>
-              <strong>{money(deposit)}</strong>
-            </div>
-            <p className="pay-note">
-              Tổng đơn <b>{money(snap.total)}</b> · Cọc ngay <b>{money(deposit)}</b> · Còn lại <b>{money(rest)}</b> thanh toán nốt <b>khi hàng về</b>.
-            </p>
-
-            <div className="pay-qrbox">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img} alt="Mã QR chuyển khoản" onError={() => setQrFailed(true)} />
-            </div>
-            <p className="pay-hint">
-              {hasAmountInQr
-                ? 'Mở app ngân hàng bất kỳ → Quét QR. Số tiền và nội dung được điền sẵn.'
-                : 'Mở app ngân hàng bất kỳ → Quét QR, rồi nhập đúng số tiền và nội dung bên dưới.'}
-            </p>
-            <a className="pay-save" href={img} download={`QR-thanh-toan.png`} target="_blank" rel="noopener noreferrer">
-              ⬇ Lưu ảnh QR (nếu đang dùng điện thoại)
-            </a>
-
-            <dl className="pay-rows">
-              {/* Thông tin tài khoản + số tiền đã có sẵn trong mã QR, chỉ hiện lại khi QR tự tạo bị lỗi */}
-              {!hasAmountInQr && (
-                <>
-                  {PAYMENT.bankName && <div><dt>Ngân hàng</dt><dd>{PAYMENT.bankName}</dd></div>}
-                  {PAYMENT.accountNumber && (
-                    <div><dt>Số tài khoản</dt><dd><b>{PAYMENT.accountNumber}</b><CopyBtn text={PAYMENT.accountNumber} /></dd></div>
-                  )}
-                  {PAYMENT.accountName && <div><dt>Chủ tài khoản</dt><dd>{PAYMENT.accountName}</dd></div>}
-                  <div><dt>Số tiền cọc</dt><dd><b>{money(deposit)}</b><CopyBtn text={String(deposit)} /></dd></div>
-                </>
-              )}
-              <div className="pay-memo"><dt>Nội dung CK</dt><dd><b>{note}</b><CopyBtn text={note} /></dd></div>
-            </dl>
-            <p className="pay-warn">Nhớ giữ đúng <b>nội dung chuyển khoản</b> để shop nhận ra đơn của bạn.</p>
-          </section>
-
-          {/* Bước 2 + đơn hàng */}
-          <div className="pay-side">
-            <section className="pay-card pay-step2">
-              <h2><i>2</i> Gửi bill cho shop</h2>
-              <ul className="pay-steps">
-                <li>Chuyển khoản cọc xong, <b>chụp màn hình bill</b>.</li>
-                <li>Gửi <b>ảnh bill kèm tin nhắn</b> cho shop qua nút bên dưới (tin nhắn đã soạn sẵn, có mã đơn <b>{snap.code}</b>).</li>
-                <li>Khi hàng về, shop báo và bạn thanh toán nốt <b>{money(rest)}</b>.</li>
-              </ul>
-              <div className="pay-actions">
-                {CONTACTS.filter((c) => !/zalo/i.test(c.label + c.url)).map((c, i) => (
-                  <a
-                    key={c.url}
-                    className={`pay-btn ${i > 0 ? 'alt' : ''}`}
-                    href={contactLink(c.url, msg)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => navigator.clipboard?.writeText(msg).catch(() => {})}
-                  >
-                    {c.label.replace(/^Nhắn (qua )?/i, 'Gửi bill qua ')}
-                  </a>
-                ))}
-              </div>
-              <button type="button" className="pay-link" onClick={done}>Đã gửi bill xong, xóa giỏ hàng</button>
-            </section>
-
-            {SHOP_INFO.zalo && (
-              <section className="pay-card pay-step2 pay-step3">
-                <h2><i>3</i> Tham gia nhóm Zalo báo hàng về</h2>
-                <p className="pay-muted">Hàng về shop sẽ báo trong nhóm. Bạn quét mã QR bằng Zalo, hoặc bấm nút bên dưới để vào nhóm.</p>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="pay-zq" src="/zalo-group.jpg" alt="Mã QR nhóm Zalo báo hàng" />
-                <div className="pay-actions">
-                  <a className="pay-btn" href={SHOP_INFO.zalo} target="_blank" rel="noopener noreferrer">Vào nhóm Zalo báo hàng</a>
-                </div>
-              </section>
-            )}
-
-            <details className="pay-card pay-order" open>
-              <summary>
-                <span>Đơn hàng ({qty} món)</span>
-                <b>{money(snap.total)}</b>
-              </summary>
-              <ul>
-                {snap.items.map((it, i) => (
-                  <li key={i}>
-                    <span className="pay-iname">{it.name}</span>
-                    <span className="pay-iqty">{money(it.price)} × {it.qty}</span>
-                    <b>{money(it.price * it.qty)}</b>
-                  </li>
-                ))}
-              </ul>
-              <div className="pay-total"><span>Tổng cộng</span><b>{money(snap.total)}</b></div>
-              <div className="pay-split">
-                <div><span>Cọc {pct}% (chuyển bây giờ)</span><b>{money(deposit)}</b></div>
-                <div><span>Còn lại (trả khi hàng về)</span><b>{money(rest)}</b></div>
-              </div>
-            </details>
+          <div className="pay-opts" role="radiogroup" aria-label="Cách thanh toán">
+            {options.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                role="radio"
+                aria-checked={plan === o.id}
+                className={`pay-opt ${plan === o.id ? 'on' : ''}`}
+                onClick={() => setPlan(o.id)}
+              >
+                <span className="pay-opt-dot" aria-hidden />
+                <span className="pay-opt-body">
+                  <span className="pay-opt-head">
+                    <b>{o.title}</b>
+                    {o.badge && <em>{o.badge}</em>}
+                  </span>
+                  <span className="pay-opt-amount">{money(o.amount)}</span>
+                  <span className="pay-opt-sub">{o.lines.join(' · ')}</span>
+                </span>
+              </button>
+            ))}
+            <button type="button" className="pay-btn pay-next" onClick={next}>
+              Tiếp tục: Quét mã QR ({money(amountFor(plan, snap.total))})
+            </button>
           </div>
+
+          <details className="pay-card pay-order" open>
+            <summary>
+              <span>Đơn hàng ({qty} món)</span>
+              <b>{money(snap.total)}</b>
+            </summary>
+            <ul>
+              {snap.items.map((it, i) => (
+                <li key={i}>
+                  <span className="pay-iname">{it.name}</span>
+                  <span className="pay-iqty">{money(it.price)} × {it.qty}</span>
+                  <b>{money(it.price * it.qty)}</b>
+                </li>
+              ))}
+            </ul>
+            <div className="pay-total"><span>Tổng cộng</span><b>{money(snap.total)}</b></div>
+          </details>
         </div>
       </main>
     </div>
