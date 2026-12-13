@@ -12,10 +12,13 @@ export default function AuthNav() {
     window.location.href = '/';
   }
 
+  // Tên hiển thị: tên đã lưu > "Admin" (nếu là quản trị) > phần trước @ của email
+  const shown = p.name || (p.role === 'admin' ? 'Admin' : p.email.split('@')[0]);
+
   return (
     <>
       {p.role === 'admin' && <a href="/admin">Quản trị</a>}
-      <span className="navuser">{p.email}</span>
+      <span className="navuser" title={p.email}>{shown}</span>
       <button className="linkbtn" onClick={signOut}>Đăng xuất</button>
     </>
   );

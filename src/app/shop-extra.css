@@ -69,3 +69,5 @@ html[data-theme='dark']{--tile:rgba(255,255,255,.07);--tile-shadow:0 6px 14px rg
 
 /* Ẩn vạch 4 màu trên cùng */
 .gh-stripe{display:none!important}
+
+.gh-right .navuser{opacity:1;font-weight:600;margin:0 6px}
