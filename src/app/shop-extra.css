@@ -71,3 +71,12 @@ html[data-theme='dark']{--tile:rgba(255,255,255,.07);--tile-shadow:0 6px 14px rg
 .gh-stripe{display:none!important}
 
 .gh-right .navuser{opacity:1;font-weight:600;margin:0 6px}
+
+/* ===== Logo dòng sản phẩm trong menu: luôn vừa khung (không phụ thuộc shop.css) ===== */
+.gh-prio-btn{display:flex!important;flex-direction:column;padding:3px 3px 0!important;font-size:0;line-height:0}
+.gh-prio-img{display:block!important;width:100%!important;height:auto!important;aspect-ratio:600/353;object-fit:cover;border-radius:12px 12px 4px 4px;user-select:none}
+.gh-prio-txt{display:flex;align-items:center;justify-content:center;aspect-ratio:600/353;border-radius:12px 12px 4px 4px;background:#111;font:700 30px var(--font-head);letter-spacing:2px;line-height:1}
+.gh-prio-btn i.gh-prio-n{position:static!important;display:block;margin:0;padding:6px 0 7px;background:none;color:#fff;font:700 13px/1 var(--font-body);letter-spacing:.2px;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+/* hàng Quản trị / tên / Đăng xuất trong menu */
+.gh-menu .navuser{margin:0 8px}
+.gh-menu-head+div a,.gh-menu .linkbtn{white-space:nowrap}
