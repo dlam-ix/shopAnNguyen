@@ -8,6 +8,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 
 const NAV = [
   { href: '/admin', label: 'Tổng quan', exact: true },
+  { href: '/admin/orders', label: 'Đơn hàng' },
   { href: '/admin/products', label: 'Sản phẩm' },
   { href: '/admin/tags', label: 'Hashtag' },
 ];

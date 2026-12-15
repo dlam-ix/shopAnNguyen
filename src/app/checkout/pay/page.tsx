@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { CONTACTS, SHOP_INFO, contactLink } from '@/lib/shopInfo';
 import { CHECKOUT_KEY, DEPOSIT_RATE, PAYMENT, amountFor, depositOf, qrUrl, transferNote, type Plan } from '@/lib/payment';
 import { money } from '@/lib/format';
+import { getSupabase } from '@/lib/supabase';
 import '@/app/shop.css';
 import '../checkout.css';
 
@@ -25,6 +26,19 @@ function CopyBtn({ text }: { text: string }) {
   );
 }
 
+// Gửi đơn lên server (không chặn giao diện; lỗi thì bỏ qua, khách vẫn thanh toán bình thường)
+async function saveOrder(d: Snapshot) {
+  try {
+    let token = '';
+    try { token = (await getSupabase().auth.getSession()).data.session?.access_token || ''; } catch { /* chưa đăng nhập */ }
+    await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ code: d.code, total: d.total, plan: d.plan, items: d.items }),
+    });
+  } catch { /* bỏ qua */ }
+}
+
 export default function Checkout() {
   const [snap, setSnap] = useState<Snapshot | null | undefined>(undefined);
   const [qrFailed, setQrFailed] = useState(false);
@@ -36,6 +50,7 @@ export default function Checkout() {
       const ok = d && Array.isArray(d.items) && d.items.length;
       if (ok && d.plan !== 'full' && d.plan !== 'half') { window.location.replace('/checkout'); return; } // chưa chọn cách thanh toán
       setSnap(ok ? d : null);
+      if (ok) saveOrder(d); // ghi đơn để shop xem trong trang admin
     } catch {
       setSnap(null);
     }
