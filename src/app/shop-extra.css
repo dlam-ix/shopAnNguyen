@@ -86,3 +86,17 @@ html[data-theme='dark']{--tile:rgba(255,255,255,.07);--tile-shadow:0 6px 14px rg
 .gh-menu-acc .navuser{max-width:none;opacity:1;margin:0}
 .gh-menu-acc a,.gh-menu-acc button{white-space:nowrap}
 html[data-theme='dark'] .gh-menu-acc{border-color:rgba(129,140,248,.25)}
+
+/* ===== Nút avatar tài khoản ===== */
+.acc{position:relative;display:inline-flex}
+.acc-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid rgba(128,128,128,.45);border-radius:50%;background:transparent;color:inherit;cursor:pointer;touch-action:manipulation}
+.acc-btn:hover{background:rgba(128,128,128,.18)}
+.acc-btn.in{border-color:transparent;background:linear-gradient(135deg,#60a5fa,#a78bfa);color:#fff}
+.acc-init{font:700 16px/1 var(--font-head);letter-spacing:.3px}
+.acc-pop{position:absolute;top:calc(100% + 8px);right:0;z-index:70;min-width:170px;padding:6px;border-radius:12px;background:#fff;color:#172033;box-shadow:0 10px 30px rgba(0,0,0,.35);border:1px solid rgba(128,128,128,.25);display:flex;flex-direction:column;gap:2px;font-size:15px;font-weight:600}
+.acc-pop a,.acc-pop button{display:block;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer;white-space:nowrap}
+.acc-pop a:hover,.acc-pop button:hover{background:rgba(59,91,219,.12)}
+.acc-name{padding:8px 12px 6px;font-size:13px;font-weight:700;opacity:.65;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid rgba(128,128,128,.25);margin-bottom:2px}
+html[data-theme='dark'] .acc-pop{background:#10163f;color:#e6eaf2;border-color:rgba(129,140,248,.3)}
+.gh-right .acc-btn{width:36px;height:36px}
+@media (max-width:520px){.gh-right .acc-btn{width:32px;height:32px}}

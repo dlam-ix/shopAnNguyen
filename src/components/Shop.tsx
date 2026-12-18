@@ -1,6 +1,6 @@
 'use client';
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import AuthNav from '@/components/AuthNav';
+import AccountMenu from '@/components/AccountMenu';
 import { getSupabase } from '@/lib/supabase';
 import ThemeToggle from '@/components/ThemeToggle';
 import { fmtTime, money, norm, tagStyle } from '@/lib/format';
@@ -509,6 +509,7 @@ export default function Shop({
 
           <div className="gh-right">
             <ThemeToggle />
+            <AccountMenu />
             <button className="gh-cartbtn" aria-label={count > 0 ? `Giỏ hàng (${count} món)` : 'Giỏ hàng'} onClick={() => setCartOpen(true)}>
               <CartIcon />
               {count > 0 && <span className="badge pop" key={count}>{count}</span>}
@@ -525,9 +526,6 @@ export default function Shop({
               <strong>Menu</strong>
               <button className="gh-menu-x" aria-label="Đóng menu" onClick={() => setMenuOpen(false)}>✕</button>
             </div>
-
-            {/* Tài khoản: Quản trị / tên / Đăng xuất (hoặc Đăng nhập) nằm trong menu */}
-            <div className="gh-menu-acc"><AuthNav /></div>
 
             <div className="gh-menu-body">
               {catNames.length > 0 && (
