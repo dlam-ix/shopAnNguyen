@@ -9,8 +9,8 @@ export const dynamic = 'force-dynamic';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-async function fetchProducts(tagCols: string, priceCols: boolean): Promise<any> {
-  const extra = priceCols ? ',old_price,price_updated_at' : '';
+async function fetchProducts(tagCols: string, priceCols: boolean, pinCol = true): Promise<any> {
+  const extra = (priceCols ? ',old_price,price_updated_at' : '') + (pinCol ? ',pinned_at' : '');
   return getSupabase()
     .from('products')
     .select(`id,name,slug,description,price,image_url,created_at${extra},product_tags(tags(${tagCols}))`)
@@ -36,8 +36,11 @@ async function ShopData({ searchParams }: { searchParams: SearchParams }) {
   try {
     // Thiếu cột group_name hoặc old_price/price_updated_at (chưa chạy SQL) thì vẫn hiển thị bình thường
     let res: any = null;
-    for (const [cols, withPrice] of [['name,group_name', true], ['name', true], ['name,group_name', false], ['name', false]] as const) {
-      res = await fetchProducts(cols, withPrice);
+    for (const pin of [true, false]) {
+      for (const [cols, withPrice] of [['name,group_name', true], ['name', true], ['name,group_name', false], ['name', false]] as const) {
+        res = await fetchProducts(cols, withPrice, pin);
+        if (!res.error) break;
+      }
       if (!res.error) break;
     }
     if (res.error) throw res.error;
@@ -59,6 +62,7 @@ async function ShopData({ searchParams }: { searchParams: SearchParams }) {
         created_at: p.created_at,
         old_price: p.old_price == null ? null : Number(p.old_price),
         price_updated_at: p.price_updated_at ?? null,
+        pinned_at: p.pinned_at ?? null,
         tags,
       };
     });

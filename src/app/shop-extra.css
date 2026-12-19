@@ -100,3 +100,7 @@ html[data-theme='dark'] .gh-menu-acc{border-color:rgba(129,140,248,.25)}
 html[data-theme='dark'] .acc-pop{background:#10163f;color:#e6eaf2;border-color:rgba(129,140,248,.3)}
 .gh-right .acc-btn{width:36px;height:36px}
 @media (max-width:520px){.gh-right .acc-btn{width:32px;height:32px}}
+
+/* Ẩn mũi tên tăng/giảm trong ô nhập số (tránh lăn chuột/bấm nhầm làm đổi giá) */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}

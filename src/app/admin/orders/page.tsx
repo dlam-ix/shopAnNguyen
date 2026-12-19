@@ -63,6 +63,23 @@ export default function Orders() {
     return c;
   }, [items]);
 
+  // Đơn nghi trùng: cùng danh sách món + tổng tiền, tạo cách nhau dưới 3 ngày (chưa hủy)
+  const dupOf = useMemo(() => {
+    const sig = (o: Order) => o.total + '#' + o.items.map((i) => `${i.name}|${i.qty}`).sort().join(';');
+    const groups = new Map<string, Order[]>();
+    for (const o of items) {
+      if (o.status === 'cancelled') continue;
+      groups.set(sig(o), [...(groups.get(sig(o)) || []), o]);
+    }
+    const dup = new Set<string>();
+    groups.forEach((list) => {
+      for (const a of list) {
+        if (list.some((b) => b.id !== a.id && Math.abs(+new Date(a.created_at) - +new Date(b.created_at)) < 3 * 86400000)) dup.add(a.id);
+      }
+    });
+    return dup;
+  }, [items]);
+
   const shown = useMemo(() => {
     const q = norm(search.trim());
     return items.filter((o) => {
@@ -139,7 +156,10 @@ export default function Orders() {
               return (
                 <Fragment key={o.id}>
                   <tr>
-                    <td><strong>{o.code}</strong></td>
+                    <td>
+                      <strong>{o.code}</strong>
+                      {dupOf.has(o.id) && <span className="badge-st off" style={{ marginLeft: 6, color: '#b45309' }} title="Có đơn khác cùng món và cùng tổng tiền gần đây. Nếu là đặt lặp thì bấm Đã hủy cho đơn thừa.">Nghi trùng</span>}
+                    </td>
                     <td>{dt(o.created_at)}</td>
                     <td>{o.customer_name || o.customer_email || <span className="muted">Khách vãng lai</span>}</td>
                     <td>{o.plan === 'full' ? 'Cọc full (freeship)' : 'Cọc 50%'}</td>

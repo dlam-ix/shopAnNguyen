@@ -11,6 +11,7 @@ type Product = {
   price: number;
   is_active: boolean;
   image_url: string | null;
+  pinned_at?: string | null;
   product_tags: { tag_id: string }[];
 };
 type Tag = { id: string; name: string; group_name?: string | null };
@@ -143,7 +144,8 @@ export default function Products() {
   const missingTag = items.filter((p) => !p.product_tags.length).length;
   const filtered = useMemo(() => {
     const q = norm(search.trim());
-    return items.filter((p) => {
+    const pin = (p: Product) => (p.pinned_at ? new Date(p.pinned_at).getTime() : 0);
+    return [...items].sort((a, b) => pin(b) - pin(a)).filter((p) => {
       if (q && !norm(p.name).includes(q)) return false;
       if (onlyNoTag) return !p.product_tags.length;
       if (filterTags.length) {
@@ -155,12 +157,19 @@ export default function Products() {
   }, [items, search, filterTags, onlyNoTag]);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase
+    let res: any = await supabase
       .from('products')
-      .select('id,name,price,is_active,image_url,product_tags(tag_id)')
+      .select('id,name,price,is_active,image_url,pinned_at,product_tags(tag_id)')
       .order('created_at', { ascending: false });
-    if (error) setMsg({ type: 'error', text: error.message });
-    setItems((data as Product[]) || []);
+    if (res.error) {
+      // chưa có cột pinned_at (chưa chạy pin.sql) thì vẫn tải danh sách như cũ
+      res = await supabase
+        .from('products')
+        .select('id,name,price,is_active,image_url,product_tags(tag_id)')
+        .order('created_at', { ascending: false });
+    }
+    if (res.error) setMsg({ type: 'error', text: res.error.message });
+    setItems((res.data as Product[]) || []);
     const r1: any = await supabase.from('tags').select('id,name,group_name').order('name');
     let tagRows: any[] | null = r1.data;
     if (r1.error) {
@@ -335,6 +344,20 @@ export default function Products() {
     }
   }
 
+  // Ghim: sản phẩm nổi lên đầu trang khách (ghim sau nằm trên ghim trước). Bấm lần nữa để bỏ ghim.
+  async function togglePin(p: Product) {
+    const pinned_at = p.pinned_at ? null : new Date().toISOString();
+    const { error } = await supabase.from('products').update({ pinned_at }).eq('id', p.id);
+    if (error) {
+      return setMsg({
+        type: 'error',
+        text: /pinned_at/.test(error.message) ? 'Chưa có cột pinned_at. Chạy file pin.sql trong Supabase → SQL Editor.' : error.message,
+      });
+    }
+    setMsg({ type: 'ok', text: pinned_at ? `Đã ghim "${p.name}" lên đầu trang.` : 'Đã bỏ ghim.' });
+    load();
+  }
+
   async function toggleActive(p: Product) {
     const { error } = await supabase.from('products').update({ is_active: !p.is_active }).eq('id', p.id);
     setMsg(error ? { type: 'error', text: error.message } : { type: 'ok', text: p.is_active ? 'Đã ẩn sản phẩm.' : 'Đã hiện sản phẩm.' });
@@ -377,7 +400,7 @@ export default function Products() {
               </div>
               <div className="field">
                 <label>Giá bán (VNĐ) *</label>
-                <input type="number" min="0" required value={price} onChange={(e) => setPrice(e.target.value)} placeholder="VD: gõ 1270 = 1.270.000đ" />
+                <input type="number" onWheel={(e) => e.currentTarget.blur()} min="0" required value={price} onChange={(e) => setPrice(e.target.value)} placeholder="VD: gõ 1270 = 1.270.000đ" />
                 {vndText(price) && <small className="muted">{vndText(price)}</small>}
               </div>
             </div>
@@ -501,6 +524,9 @@ export default function Products() {
                   </td>
                   <td>
                     <div className="ad-actions">
+                      <button className="btn secondary sm" onClick={() => togglePin(p)} title="Đẩy lên đầu trang khách">
+                        {p.pinned_at ? '📌 Bỏ ghim' : '📌 Ghim'}
+                      </button>
                       <button className="btn secondary sm" onClick={() => startEdit(p)}>Sửa</button>
                       <button className="btn secondary sm" onClick={() => toggleActive(p)}>{p.is_active ? 'Ẩn' : 'Hiện'}</button>
                       <button className="btn danger sm" onClick={() => remove(p)}>Xóa</button>
@@ -518,7 +544,7 @@ export default function Products() {
                           </div>
                           <div className="field">
                             <label>Giá bán (VNĐ)</label>
-                            <input type="number" min="0" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} />
+                            <input type="number" onWheel={(e) => e.currentTarget.blur()} min="0" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} />
                             {editPrice.trim() !== String(p.price) && vndText(editPrice) && <small className="muted">{vndText(editPrice)}</small>}
                           </div>
                         </div>

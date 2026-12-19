@@ -20,6 +20,7 @@ export type ShopProduct = {
   created_at: string;
   old_price: number | null;
   price_updated_at: string | null;
+  pinned_at?: string | null;
   tags: string[];
 };
 
@@ -237,11 +238,16 @@ export default function Shop({
   // Lưu giỏ hiện tại rồi sang trang thanh toán (hiện QR)
   function goCheckout() {
     try {
-      localStorage.setItem(CHECKOUT_KEY, JSON.stringify({
-        code: newOrderCode(),
-        total,
-        items: lines.map((l) => ({ name: l.p.name, price: unit(l.p), qty: l.qty })),
-      }));
+      const items = lines.map((l) => ({ name: l.p.name, price: unit(l.p), qty: l.qty }));
+      // Giỏ y hệt đơn đang có (khách quay lại giỏ rồi bấm mua lại) thì dùng lại MÃ CŨ, để không tạo đơn trùng
+      const sig = (list: { name: string; price: number; qty: number }[]) =>
+        list.map((i) => `${i.name}|${i.price}|${i.qty}`).sort().join(';');
+      let code = newOrderCode();
+      try {
+        const old = JSON.parse(localStorage.getItem(CHECKOUT_KEY) || 'null');
+        if (old && old.code && Array.isArray(old.items) && sig(old.items) === sig(items)) code = old.code;
+      } catch { /* bỏ qua */ }
+      localStorage.setItem(CHECKOUT_KEY, JSON.stringify({ code, total, items }));
     } catch { /* bỏ qua */ }
     window.location.assign('/checkout');
   }
@@ -346,6 +352,11 @@ export default function Shop({
     );
     if (dSort === 'asc') list.sort((a, b) => unit(a) - unit(b));
     if (dSort === 'desc') list.sort((a, b) => unit(b) - unit(a));
+    // Sắp mặc định (Mới nhất): sản phẩm admin ghim nổi lên đầu, ghim sau nằm trên ghim trước
+    if (dSort === 'new') {
+      const pin = (p: ShopProduct) => (p.pinned_at ? new Date(p.pinned_at).getTime() : 0);
+      list.sort((a, b) => pin(b) - pin(a));
+    }
     return list;
   }, [base, dTags, dSort, catSet]);
 
@@ -610,8 +621,8 @@ export default function Shop({
               <section>
                 <h4>Khoảng giá</h4>
                 <div className="gh-fcol">
-                  <input type="number" min="0" placeholder="Từ (đ)" value={minP} onChange={(e) => setMinP(e.target.value)} />
-                  <input type="number" min="0" placeholder="Đến (đ)" value={maxP} onChange={(e) => setMaxP(e.target.value)} />
+                  <input type="number" onWheel={(e) => e.currentTarget.blur()} min="0" placeholder="Từ (đ)" value={minP} onChange={(e) => setMinP(e.target.value)} />
+                  <input type="number" onWheel={(e) => e.currentTarget.blur()} min="0" placeholder="Đến (đ)" value={maxP} onChange={(e) => setMaxP(e.target.value)} />
                   <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sắp xếp">
                     <option value="new">Mới nhất</option>
                     <option value="asc">Giá tăng dần</option>
