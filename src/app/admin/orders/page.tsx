@@ -17,6 +17,7 @@ type Order = {
   status: string;
   note: string | null;
   bill_url?: string | null;
+  bill_size?: number | null;
   reported_at?: string | null;
 };
 type Msg = { type: 'ok' | 'error'; text: string } | null;
@@ -36,18 +37,20 @@ const stOf = (k: string) => STATUS.find((s) => s.key === k) || STATUS[0];
 
 // Các tab lọc. "Cần xử lý" = đơn khách đã báo ck hoặc đang xử lý; đơn chưa báo ck (khách mới mở QR) nằm riêng cho đỡ rối.
 const TABS: { key: string; label: string; match: (st: string) => boolean }[] = [
+  { key: 'all', label: 'Tất cả', match: () => true },
   { key: 'active', label: 'Cần xử lý', match: (st) => st === 'reported' || st === 'deposited' || st === 'paid' },
   { key: 'reported', label: 'Khách báo đã ck', match: (st) => st === 'reported' },
   { key: 'new', label: 'Chưa báo ck', match: (st) => st === 'new' },
   { key: 'done', label: 'Hoàn tất', match: (st) => st === 'done' },
   { key: 'cancelled', label: 'Đã hủy', match: (st) => st === 'cancelled' },
-  { key: 'all', label: 'Tất cả', match: () => true },
 ];
 
 const norm = (s: string) =>
   s.toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[̀-ͯ]/g, '');
 const dt = (iso: string) =>
   new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+const sizeText = (n?: number | null) =>
+  n == null ? 'không rõ' : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(2)} MB`;
 const deposit = (o: Order) => (o.plan === 'full' ? o.total : Math.round(o.total / 2));
 
 export default function Orders() {
@@ -75,6 +78,12 @@ export default function Orders() {
     const c: Record<string, number> = {};
     for (const t of TABS) c[t.key] = items.filter((o) => t.match(o.status)).length;
     return c;
+  }, [items]);
+
+  // Tổng dung lượng ảnh bill đang lưu trên R2
+  const billStat = useMemo(() => {
+    const withBill = items.filter((o) => o.bill_url);
+    return { count: withBill.length, bytes: withBill.reduce((a, o) => a + (o.bill_size || 0), 0), unknown: withBill.filter((o) => o.bill_size == null).length };
   }, [items]);
 
   // Đơn nghi trùng: cùng danh sách món + tổng tiền, tạo cách nhau dưới 3 ngày (chưa hủy)
@@ -128,6 +137,29 @@ export default function Orders() {
     setItems((l) => l.filter((x) => x.id !== o.id));
   }
 
+  // Xem bill xong thì xóa ảnh khỏi R2 cho nhẹ kho; đơn vẫn giữ nguyên
+  async function removeBill(o: Order) {
+    if (!o.bill_url) return;
+    if (!confirm(`Xóa ảnh bill của đơn ${o.code} khỏi kho ảnh? Ảnh không khôi phục được, đơn hàng vẫn được giữ.`)) return;
+    await deleteImage(o.bill_url);
+    const { error } = await s.from('orders').update({ bill_url: null, bill_size: null }).eq('id', o.id);
+    if (error) return setMsg({ type: 'error', text: error.message });
+    setItems((l) => l.map((x) => (x.id === o.id ? { ...x, bill_url: null, bill_size: null } : x)));
+    setMsg({ type: 'ok', text: `Đã xóa ảnh bill của đơn ${o.code}.` });
+  }
+
+  // Xóa bill hàng loạt cho các đơn đã xong việc (Hoàn tất / Đã hủy)
+  async function removeBillsDone() {
+    const list = items.filter((o) => o.bill_url && (o.status === 'done' || o.status === 'cancelled'));
+    if (!list.length) return setMsg({ type: 'ok', text: 'Không có ảnh bill nào của đơn Hoàn tất / Đã hủy.' });
+    if (!confirm(`Xóa ${list.length} ảnh bill của các đơn Hoàn tất / Đã hủy? Ảnh không khôi phục được, đơn vẫn được giữ.`)) return;
+    await Promise.all(list.map((o) => deleteImage(o.bill_url || null)));
+    const { error } = await s.from('orders').update({ bill_url: null, bill_size: null }).in('id', list.map((o) => o.id));
+    if (error) return setMsg({ type: 'error', text: error.message });
+    setMsg({ type: 'ok', text: `Đã xóa ${list.length} ảnh bill.` });
+    load();
+  }
+
   // Xóa hàng loạt các đơn khách chỉ mở QR rồi bỏ đi (chưa báo ck) quá 3 ngày
   async function cleanStale() {
     const cut = Date.now() - 3 * 86400000;
@@ -136,6 +168,7 @@ export default function Orders() {
     if (!confirm(`Xóa ${stale.length} đơn khách chưa báo chuyển khoản và đã quá 3 ngày?`)) return;
     const { error } = await s.from('orders').delete().in('id', stale.map((o) => o.id));
     if (error) return setMsg({ type: 'error', text: error.message });
+    await Promise.all(stale.map((o) => deleteImage(o.bill_url || null))); // phòng đơn có bill mà bị đặt lại về "chưa báo ck"
     setMsg({ type: 'ok', text: `Đã xóa ${stale.length} đơn.` });
     load();
   }
@@ -152,6 +185,7 @@ export default function Orders() {
       <div className="ad-bar">
         <input className="ad-input grow" placeholder="Tìm theo mã đơn, tên khách, email, sản phẩm..." value={search} onChange={(e) => setSearch(e.target.value)} />
         <button type="button" className="btn secondary" onClick={load}>Tải lại</button>
+        <button type="button" className="btn secondary" onClick={removeBillsDone} title="Xóa ảnh bill của các đơn Hoàn tất / Đã hủy">Xóa bill đơn đã xong</button>
         <button type="button" className="btn secondary" onClick={cleanStale} title="Xóa đơn chưa báo ck quá 3 ngày">Dọn đơn ảo</button>
       </div>
 
@@ -168,6 +202,11 @@ export default function Orders() {
         ))}
       </div>
 
+      <p className="muted" style={{ margin: '0 0 6px' }}>
+        🧾 Ảnh bill đang lưu: <b>{billStat.count}</b> ảnh, tổng <b>{sizeText(billStat.bytes)}</b>
+        {billStat.count > 0 && <> (trung bình {sizeText(Math.round(billStat.bytes / Math.max(1, billStat.count - billStat.unknown)))}/ảnh)</>}
+        {billStat.unknown > 0 && <> · {billStat.unknown} ảnh cũ chưa ghi dung lượng</>}
+      </p>
       <p className="muted" style={{ margin: '0 0 10px' }}>
         {shown.length} đơn · tổng giá trị {money(sum)} (không tính đơn đã hủy và đơn chưa báo ck)
       </p>
@@ -190,7 +229,7 @@ export default function Orders() {
                     </td>
                     <td>{dt(o.created_at)}</td>
                     <td>{o.customer_name || o.customer_email || <span className="muted">Khách vãng lai</span>}</td>
-                    <td>{o.plan === 'full' ? 'Cọc full (freeship)' : 'Cọc 50%'}{o.bill_url && <span title="Có ảnh bill"> 🧾</span>}</td>
+                    <td>{o.plan === 'full' ? 'Cọc full (freeship)' : 'Cọc 50%'}{o.bill_url && <span title={`Có ảnh bill (${sizeText(o.bill_size)})`}> 🧾</span>}</td>
                     <td><strong>{money(o.total)}</strong></td>
                     <td>
                       <select
@@ -222,11 +261,14 @@ export default function Orders() {
                           </div>
                           {o.bill_url ? (
                             <div>
-                              <div className="muted" style={{ marginBottom: 6 }}>Ảnh bill khách gửi{o.reported_at ? ` (${dt(o.reported_at)})` : ''}:</div>
+                              <div className="muted" style={{ marginBottom: 6 }}>Ảnh bill khách gửi · {sizeText(o.bill_size)}{o.reported_at ? ` · ${dt(o.reported_at)}` : ''}:</div>
                               <a href={o.bill_url} target="_blank" rel="noopener noreferrer">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img src={o.bill_url} alt={`Bill ${o.code}`} style={{ maxWidth: 260, maxHeight: 340, borderRadius: 10, border: '1px solid rgba(128,128,128,.4)' }} />
                               </a>
+                              <div style={{ marginTop: 8 }}>
+                                <button type="button" className="btn secondary sm" onClick={() => removeBill(o)}>Xóa ảnh bill (đã xem xong)</button>
+                              </div>
                             </div>
                           ) : o.status === 'reported' ? (
                             <div className="muted">Khách báo đã chuyển khoản nhưng chưa gửi ảnh bill{o.reported_at ? ` (${dt(o.reported_at)})` : ''}.</div>
