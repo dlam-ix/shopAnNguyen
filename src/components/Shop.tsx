@@ -827,11 +827,7 @@ export default function Shop({
                   ))}
                 </div>
               )}
-              {detail.description ? (
-                <p className="gh-detail-desc">{detail.description}</p>
-              ) : (
-                <p className="gh-detail-desc muted">Sản phẩm chưa có mô tả.</p>
-              )}
+              {detail.description?.trim() && <p className="gh-detail-desc">{detail.description}</p>}
               <ul className="gh-detail-meta">
                 <li>Đăng {fmtTime(detail.created_at)}</li>
                 {priceDir(detail) && detail.price_updated_at && (

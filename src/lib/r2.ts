@@ -50,5 +50,5 @@ export function keyFromUrl(url: string): string | null {
   const { base } = cfg();
   if (!url.startsWith(base + '/')) return null;
   const key = decodeURIComponent(url.slice(base.length + 1).split('?')[0]);
-  return key.startsWith('products/') && !key.includes('..') ? key : null;
+  return (key.startsWith('products/') || key.startsWith('bills/')) && !key.includes('..') ? key : null;
 }

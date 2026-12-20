@@ -4,10 +4,12 @@ import { CONTACTS, SHOP_INFO, contactLink } from '@/lib/shopInfo';
 import { CHECKOUT_KEY, DEPOSIT_RATE, PAYMENT, amountFor, depositOf, qrUrl, transferNote, type Plan } from '@/lib/payment';
 import { money } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
+import { compressBill } from '@/lib/compressBill';
+import { CONFIRMED, fetchStatus } from '@/lib/orderSync';
 import '@/app/shop.css';
 import '../checkout.css';
 
-type Snapshot = { code: string; total: number; plan?: Plan; items: { name: string; price: number; qty: number }[] };
+type Snapshot = { code: string; total: number; plan?: Plan; reported?: boolean; items: { name: string; price: number; qty: number }[] };
 
 function CopyBtn({ text }: { text: string }) {
   const [ok, setOk] = useState(false);
@@ -39,9 +41,25 @@ async function saveOrder(d: Snapshot) {
   } catch { /* bỏ qua */ }
 }
 
+// Tin nhắn đặt hàng soạn sẵn gửi cho page
+function orderMsg(d: Snapshot): string {
+  const itemsText = d.items.map((i) => `- ${i.name} x${i.qty}`).join('\n');
+  const dep = depositOf(d.total);
+  const pc = Math.round(DEPOSIT_RATE * 100);
+  return d.plan === 'full'
+    ? `Mình đặt đơn ${d.code}:\n${itemsText}\nTổng ${money(d.total)}, mình đã thanh toán đủ (freeship) và đã gửi bill trên web ạ.`
+    : `Mình đặt đơn ${d.code}:\n${itemsText}\nTổng ${money(d.total)}, mình đã cọc ${pc}% (${money(dep)}), phần còn lại ${money(d.total - dep)} thanh toán khi hàng về. Mình đã gửi bill trên web ạ.`;
+}
+
 export default function Checkout() {
   const [snap, setSnap] = useState<Snapshot | null | undefined>(undefined);
   const [qrFailed, setQrFailed] = useState(false);
+  const [bill, setBill] = useState<File | null>(null);
+  const [billPrev, setBillPrev] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [popupBlocked, setPopupBlocked] = useState(false);
+  const [confirmed, setConfirmed] = useState(false); // shop đã xác nhận cọc
+  const [reportMsg, setReportMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     try {
@@ -56,12 +74,74 @@ export default function Checkout() {
     }
   }, []);
 
-  function done() {
+  // Khi khách đã báo ck: cứ 20 giây hỏi xem shop xác nhận chưa (xác nhận xong giỏ tự xóa ở trang chủ)
+  useEffect(() => {
+    if (!snap?.reported || confirmed) return;
+    let off = false;
+    async function poll() {
+      const st = snap ? await fetchStatus(snap.code) : null;
+      if (!off && st && CONFIRMED.includes(st)) setConfirmed(true);
+    }
+    poll();
+    const t = setInterval(poll, 20000);
+    return () => { off = true; clearInterval(t); };
+  }, [snap, confirmed]);
+
+  async function pickBill(f: File | null) {
+    setReportMsg(null);
+    if (billPrev) URL.revokeObjectURL(billPrev);
+    if (!f) { setBill(null); setBillPrev(null); return; }
+    if (!/^image\//.test(f.type)) { setReportMsg({ ok: false, text: 'Hãy chọn file ảnh (JPG, PNG, WebP).' }); return; }
     try {
-      localStorage.removeItem(CHECKOUT_KEY);
-      Object.keys(localStorage).filter((k) => k.startsWith('list-order-cart')).forEach((k) => localStorage.removeItem(k));
-    } catch { /* bỏ qua */ }
-    window.location.assign('/');
+      const small = await compressBill(f);
+      setBill(small);
+      setBillPrev(URL.createObjectURL(small));
+    } catch {
+      setReportMsg({ ok: false, text: 'Không đọc được ảnh này, bạn thử ảnh khác nhé.' });
+    }
+  }
+
+  // Báo đã chuyển khoản (kèm ảnh bill nếu có): đơn mới được tính là "khách đã báo ck" trong trang admin
+  async function reportPaid() {
+    if (!snap) return;
+    if (!bill) { setReportMsg({ ok: false, text: 'Bạn cần chọn ảnh bill trước khi gửi.' }); return; }
+    // Mở sẵn một tab trống ngay lúc bấm (để trình duyệt không chặn pop-up), gửi bill xong thì chuyển nó sang Messenger của page
+    const win = window.open('', '_blank');
+    setSending(true);
+    setReportMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append('code', snap.code);
+      if (bill) fd.append('file', bill);
+      const res = await fetch('/api/orders/report', { method: 'POST', body: fd });
+      const j = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(j?.error || 'Gửi không được, bạn thử lại nhé.');
+      const next = { ...snap, reported: true };
+      setSnap(next);
+      try {
+        localStorage.setItem(CHECKOUT_KEY, JSON.stringify(next));
+        // Gửi bill xong thì xóa giỏ hàng hiện tại của khách (đơn đã được lưu, thông tin đơn vẫn giữ ở trang này)
+        Object.keys(localStorage).filter((k) => k.startsWith('list-order-cart')).forEach((k) => localStorage.removeItem(k));
+      } catch { /* bỏ qua */ }
+      setBill(null);
+      setBillPrev(null);
+      // Tự mở tin nhắn tới page với nội dung đặt hàng soạn sẵn
+      const c = CONTACTS.find((x) => !/zalo/i.test(x.label + x.url));
+      if (c && win) {
+        navigator.clipboard?.writeText(orderMsg(next)).catch(() => {});
+        win.location.href = contactLink(c.url, orderMsg(next));
+        setReportMsg({ ok: true, text: 'Đã gửi bill. Đang mở tin nhắn cho shop, bạn chỉ cần bấm gửi nhé!' });
+      } else {
+        win?.close();
+        setReportMsg({ ok: true, text: 'Đã gửi bill cho shop. Cảm ơn bạn!' });
+        setPopupBlocked(true);
+      }
+    } catch (e) {
+      win?.close();
+      setReportMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setSending(false);
+    }
   }
 
   const header = (
@@ -104,9 +184,7 @@ export default function Checkout() {
   const pay = amountFor(snap.plan === 'full' ? 'full' : 'half', snap.total); // số tiền chuyển lần này
   const img = qrFailed ? PAYMENT.qrImage : qrUrl(pay, note);
   const hasAmountInQr = !qrFailed && img !== PAYMENT.qrImage;
-  const msg = full
-    ? `Mình đã thanh toán đủ đơn ${snap.code}, số tiền ${money(snap.total)} (freeship). Gửi shop bill ạ.`
-    : `Mình đã cọc ${pct}% đơn ${snap.code}, số tiền ${money(deposit)}. Phần còn lại ${money(rest)} mình sẽ thanh toán khi hàng về. Gửi shop bill ạ.`;
+  const msg = orderMsg(snap);
   const qty = snap.items.reduce((s, i) => s + i.qty, 0);
 
   return (
@@ -171,28 +249,53 @@ export default function Checkout() {
               <h2><i>2</i> Gửi bill cho shop</h2>
               <ul className="pay-steps">
                 <li>Chuyển khoản xong, <b>chụp màn hình bill</b>.</li>
-                <li>Gửi <b>ảnh bill kèm tin nhắn</b> cho shop qua nút bên dưới (tin nhắn đã soạn sẵn, có mã đơn <b>{snap.code}</b>).</li>
+                <li><b>Chọn ảnh bill</b> rồi bấm <b>Gửi bill</b> ngay trên trang này (bắt buộc, mã đơn <b>{snap.code}</b>).</li>
+                <li>Gửi bill xong, <b>tin nhắn đặt hàng tới shop tự mở</b>, bạn chỉ cần bấm gửi để shop chốt đơn.</li>
                 {full ? (
                   <li>Shop xác nhận và gửi hàng, <b>freeship</b>.</li>
                 ) : (
                   <li>Khi hàng về, shop báo và bạn thanh toán nốt <b>{money(rest)}</b>.</li>
                 )}
               </ul>
-              <div className="pay-actions">
-                {CONTACTS.filter((c) => !/zalo/i.test(c.label + c.url)).map((c, i) => (
+              <div className="pay-bill">
+                {snap.reported ? (
+                  confirmed ? (
+                    <p className="pay-ok">✓ Shop đã xác nhận đơn <b>{snap.code}</b>. Cảm ơn bạn đã ủng hộ shop!</p>
+                  ) : (
+                    <p className="pay-ok">✓ Shop đã nhận bill của đơn <b>{snap.code}</b>. Giỏ hàng của bạn đã được xóa. Khi shop kiểm tra xong, trang này sẽ báo xác nhận.</p>
+                  )
+                ) : (
+                  <>
+                    <label className="pay-file">
+                      <input type="file" accept="image/*" onChange={(e) => pickBill(e.target.files?.[0] || null)} />
+                      <span>{bill ? 'Chọn ảnh khác' : '📎 Chọn ảnh bill (bắt buộc)'}</span>
+                    </label>
+                    {billPrev && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img className="pay-billimg" src={billPrev} alt="Ảnh bill" />
+                    )}
+                    <button type="button" className="pay-btn" disabled={sending || !bill} onClick={reportPaid}>
+                      {sending ? 'Đang gửi...' : 'Gửi bill'}
+                    </button>
+                  </>
+                )}
+                {reportMsg && <p className={reportMsg.ok ? 'pay-ok' : 'pay-err'}>{reportMsg.text}</p>}
+              </div>
+              {snap.reported && (() => {
+                const c = CONTACTS.find((x) => !/zalo/i.test(x.label + x.url));
+                return c ? (
                   <a
-                    key={c.url}
-                    className={`pay-btn ${i > 0 ? 'alt' : ''}`}
+                    className="pay-link"
                     href={contactLink(c.url, msg)}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => navigator.clipboard?.writeText(msg).catch(() => {})}
                   >
-                    {c.label.replace(/^Nhắn (qua )?/i, 'Gửi bill qua ')}
+                    {popupBlocked ? 'Tin nhắn chưa mở? Bấm vào đây để nhắn cho shop' : 'Mở lại tin nhắn cho shop'}
                   </a>
-                ))}
-              </div>
-              <button type="button" className="pay-link" onClick={done}>Đã gửi bill xong, xóa giỏ hàng</button>
+                ) : null;
+              })()}
+              {confirmed && <a className="pay-btn" style={{ marginTop: 10 }} href="/">Về trang chủ</a>}
             </section>
 
             {SHOP_INFO.zalo && (

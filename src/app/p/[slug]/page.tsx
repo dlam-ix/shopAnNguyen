@@ -101,11 +101,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                 ))}
               </div>
             )}
-            {p.description ? (
-              <p className="gh-detail-desc">{p.description}</p>
-            ) : (
-              <p className="gh-detail-desc muted">Sản phẩm chưa có mô tả.</p>
-            )}
+            {p.description?.trim() && <p className="gh-detail-desc">{p.description}</p>}
             <ul className="gh-detail-meta">
               <li>Đăng {fmtTime(p.created_at)}</li>
               {dir && p.price_updated_at && (

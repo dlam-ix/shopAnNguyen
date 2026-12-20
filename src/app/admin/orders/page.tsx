@@ -2,6 +2,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { money } from '@/lib/format';
+import { deleteImage } from '@/lib/imageApi';
 
 type Item = { name: string; price: number; qty: number };
 type Order = {
@@ -15,6 +16,8 @@ type Order = {
   customer_email: string | null;
   status: string;
   note: string | null;
+  bill_url?: string | null;
+  reported_at?: string | null;
 };
 type Msg = { type: 'ok' | 'error'; text: string } | null;
 
@@ -22,13 +25,24 @@ const NEED_TABLE =
   'Chưa có bảng orders. Mở file orders.sql, copy nội dung rồi chạy trong Supabase → SQL Editor.';
 
 const STATUS: { key: string; label: string; color: string }[] = [
-  { key: 'new', label: 'Chờ cọc', color: '#b45309' },
+  { key: 'new', label: 'Chưa báo ck', color: '#94a3b8' },
+  { key: 'reported', label: 'Khách báo đã ck', color: '#c2410c' },
   { key: 'deposited', label: 'Đã cọc', color: '#1d4ed8' },
   { key: 'paid', label: 'Đã trả đủ', color: '#15803d' },
   { key: 'done', label: 'Hoàn tất', color: '#475569' },
   { key: 'cancelled', label: 'Đã hủy', color: '#b91c1c' },
 ];
 const stOf = (k: string) => STATUS.find((s) => s.key === k) || STATUS[0];
+
+// Các tab lọc. "Cần xử lý" = đơn khách đã báo ck hoặc đang xử lý; đơn chưa báo ck (khách mới mở QR) nằm riêng cho đỡ rối.
+const TABS: { key: string; label: string; match: (st: string) => boolean }[] = [
+  { key: 'active', label: 'Cần xử lý', match: (st) => st === 'reported' || st === 'deposited' || st === 'paid' },
+  { key: 'reported', label: 'Khách báo đã ck', match: (st) => st === 'reported' },
+  { key: 'new', label: 'Chưa báo ck', match: (st) => st === 'new' },
+  { key: 'done', label: 'Hoàn tất', match: (st) => st === 'done' },
+  { key: 'cancelled', label: 'Đã hủy', match: (st) => st === 'cancelled' },
+  { key: 'all', label: 'Tất cả', match: () => true },
+];
 
 const norm = (s: string) =>
   s.toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -41,7 +55,7 @@ export default function Orders() {
   const [items, setItems] = useState<Order[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState('active');
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<string | null>(null);
 
@@ -58,8 +72,8 @@ export default function Orders() {
   useEffect(() => { load(); }, [load]);
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: items.length };
-    for (const o of items) c[o.status] = (c[o.status] || 0) + 1;
+    const c: Record<string, number> = {};
+    for (const t of TABS) c[t.key] = items.filter((o) => t.match(o.status)).length;
     return c;
   }, [items]);
 
@@ -83,14 +97,14 @@ export default function Orders() {
   const shown = useMemo(() => {
     const q = norm(search.trim());
     return items.filter((o) => {
-      if (filter !== 'all' && o.status !== filter) return false;
+      if (!(TABS.find((t) => t.key === filter) || TABS[0]).match(o.status)) return false;
       if (!q) return true;
       return norm([o.code, o.customer_name || '', o.customer_email || '', o.note || '', ...o.items.map((i) => i.name)].join(' ')).includes(q);
     });
   }, [items, filter, search]);
 
   // Tổng tiền các đơn chưa hủy trong danh sách đang hiện
-  const sum = useMemo(() => shown.filter((o) => o.status !== 'cancelled').reduce((a, o) => a + o.total, 0), [shown]);
+  const sum = useMemo(() => shown.filter((o) => o.status !== 'cancelled' && o.status !== 'new').reduce((a, o) => a + o.total, 0), [shown]);
 
   async function setStatus(o: Order, status: string) {
     const { error } = await s.from('orders').update({ status, updated_at: new Date().toISOString() }).eq('id', o.id);
@@ -110,14 +124,27 @@ export default function Orders() {
     if (!confirm(`Xóa hẳn đơn ${o.code}? Không khôi phục được.`)) return;
     const { error } = await s.from('orders').delete().eq('id', o.id);
     if (error) return setMsg({ type: 'error', text: error.message });
+    await deleteImage(o.bill_url || null);
     setItems((l) => l.filter((x) => x.id !== o.id));
+  }
+
+  // Xóa hàng loạt các đơn khách chỉ mở QR rồi bỏ đi (chưa báo ck) quá 3 ngày
+  async function cleanStale() {
+    const cut = Date.now() - 3 * 86400000;
+    const stale = items.filter((o) => o.status === 'new' && +new Date(o.created_at) < cut);
+    if (!stale.length) return setMsg({ type: 'ok', text: 'Không có đơn chưa báo ck nào quá 3 ngày.' });
+    if (!confirm(`Xóa ${stale.length} đơn khách chưa báo chuyển khoản và đã quá 3 ngày?`)) return;
+    const { error } = await s.from('orders').delete().in('id', stale.map((o) => o.id));
+    if (error) return setMsg({ type: 'error', text: error.message });
+    setMsg({ type: 'ok', text: `Đã xóa ${stale.length} đơn.` });
+    load();
   }
 
   return (
     <>
       <h1>Đơn hàng</h1>
       <p className="ad-sub">
-        Đơn được ghi lại khi khách mở trang quét QR. Bạn kiểm tra tiền về tài khoản rồi đổi trạng thái cho đơn.
+        Đơn hiện ở tab "Cần xử lý" khi khách bấm báo đã chuyển khoản (hoặc gửi ảnh bill). Khách chỉ mới mở QR thì nằm ở "Chưa báo ck". Bạn kiểm tra tiền về tài khoản rồi đổi trạng thái.
       </p>
 
       {msg && <p className={`notice ${msg.type === 'ok' ? 'success' : ''}`} style={{ marginBottom: 14 }}>{msg.text}</p>}
@@ -125,10 +152,11 @@ export default function Orders() {
       <div className="ad-bar">
         <input className="ad-input grow" placeholder="Tìm theo mã đơn, tên khách, email, sản phẩm..." value={search} onChange={(e) => setSearch(e.target.value)} />
         <button type="button" className="btn secondary" onClick={load}>Tải lại</button>
+        <button type="button" className="btn secondary" onClick={cleanStale} title="Xóa đơn chưa báo ck quá 3 ngày">Dọn đơn ảo</button>
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
-        {[{ key: 'all', label: 'Tất cả' }, ...STATUS].map((f) => (
+        {TABS.map((f) => (
           <button
             key={f.key}
             type="button"
@@ -141,7 +169,7 @@ export default function Orders() {
       </div>
 
       <p className="muted" style={{ margin: '0 0 10px' }}>
-        {shown.length} đơn · tổng giá trị {money(sum)} (không tính đơn đã hủy)
+        {shown.length} đơn · tổng giá trị {money(sum)} (không tính đơn đã hủy và đơn chưa báo ck)
       </p>
 
       <div className="panel tablewrap">
@@ -162,7 +190,7 @@ export default function Orders() {
                     </td>
                     <td>{dt(o.created_at)}</td>
                     <td>{o.customer_name || o.customer_email || <span className="muted">Khách vãng lai</span>}</td>
-                    <td>{o.plan === 'full' ? 'Cọc full (freeship)' : 'Cọc 50%'}</td>
+                    <td>{o.plan === 'full' ? 'Cọc full (freeship)' : 'Cọc 50%'}{o.bill_url && <span title="Có ảnh bill"> 🧾</span>}</td>
                     <td><strong>{money(o.total)}</strong></td>
                     <td>
                       <select
@@ -192,6 +220,17 @@ export default function Orders() {
                               </div>
                             ))}
                           </div>
+                          {o.bill_url ? (
+                            <div>
+                              <div className="muted" style={{ marginBottom: 6 }}>Ảnh bill khách gửi{o.reported_at ? ` (${dt(o.reported_at)})` : ''}:</div>
+                              <a href={o.bill_url} target="_blank" rel="noopener noreferrer">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={o.bill_url} alt={`Bill ${o.code}`} style={{ maxWidth: 260, maxHeight: 340, borderRadius: 10, border: '1px solid rgba(128,128,128,.4)' }} />
+                              </a>
+                            </div>
+                          ) : o.status === 'reported' ? (
+                            <div className="muted">Khách báo đã chuyển khoản nhưng chưa gửi ảnh bill{o.reported_at ? ` (${dt(o.reported_at)})` : ''}.</div>
+                          ) : null}
                           <div className="muted">
                             Khách cọc: <strong>{money(deposit(o))}</strong>
                             {o.plan === 'half' && <> · Còn lại khi hàng về: <strong>{money(o.total - deposit(o))}</strong></>}
