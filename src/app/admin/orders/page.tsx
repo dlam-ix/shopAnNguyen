@@ -58,7 +58,7 @@ export default function Orders() {
   const [items, setItems] = useState<Order[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('active');
+  const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<string | null>(null);
 
