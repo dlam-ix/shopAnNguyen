@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { revalidateShop } from '@/lib/revalidateShop';
 import { getSupabase } from '@/lib/supabase';
 import { slugify } from '@/lib/slug';
 
@@ -7,7 +8,7 @@ type Tag = { id: string; name: string; slug: string; group_name: string | null }
 type Msg = { type: 'ok' | 'error'; text: string } | null;
 
 // Thứ tự nhóm hiển thị (nhóm khác xếp sau theo A-Z, "Chưa có nhóm" luôn cuối)
-const GROUP_ORDER = ['Dòng sản phẩm', 'Series', 'Hãng', 'Event'];
+const GROUP_ORDER = ['Hãng', 'Dòng sản phẩm', 'Series', 'Event'];
 const NO_GROUP = 'Chưa có nhóm';
 
 // Gợi ý xếp nhóm một lần bấm (chỉ áp cho hashtag CHƯA có nhóm). Tên so sánh không phân biệt hoa thường.
@@ -43,6 +44,7 @@ export default function Tags() {
     }
     if (error) setMsg({ type: 'error', text: error.message });
     setItems((data as Tag[]) || []);
+    revalidateShop();
   }, [s]);
 
   useEffect(() => { load(); }, [load]);

@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { unstable_cache } from 'next/cache';
 import { getSupabase } from '@/lib/supabase';
 import Shop, { type ShopProduct } from '@/components/Shop';
 import ShopSkeleton from '@/components/ShopSkeleton';
@@ -9,13 +10,67 @@ export const dynamic = 'force-dynamic';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
+// Danh sách được lưu tạm 60 giây trên server (khách sau không phải đợi Supabase).
+// Admin lưu thay đổi -> /api/revalidate xoá bản lưu tạm ngay. Lỗi thì throw để KHÔNG bị lưu lại.
+const PAGE = 1000;
+const countActive = unstable_cache(
+  async () => {
+    const r: any = await getSupabase().from('products').select('id', { count: 'exact', head: true }).eq('is_active', true);
+    if (r.error || r.count == null) throw new Error(r.error?.message || 'count failed');
+    return r.count as number;
+  },
+  ['shop-count'],
+  { revalidate: 60, tags: ['shop'] },
+);
+
+// Không tải mô tả ở danh sách (mô tả chỉ tải khi khách mở chi tiết sản phẩm)
+const fetchPage = unstable_cache(
+  async (from: number, tagCols: string, priceCols: boolean, pinCol: boolean) => {
+    const extra = (priceCols ? ',old_price,price_updated_at' : '') + (pinCol ? ',pinned_at' : '');
+    const r: any = await getSupabase()
+      .from('products')
+      .select(`id,name,slug,price,image_url,created_at${extra},product_tags(tags(${tagCols}))`)
+      .eq('is_active', true)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (r.error) throw new Error(r.error.message);
+    return (r.data || []) as any[];
+  },
+  ['shop-page'],
+  { revalidate: 60, tags: ['shop'] },
+);
+
+const fetchTags = unstable_cache(
+  async () => {
+    let tr: any = await getSupabase().from('tags').select('name,group_name').order('name');
+    if (tr.error) tr = await getSupabase().from('tags').select('name').order('name'); // chưa có cột group_name
+    if (tr.error) throw new Error(tr.error.message);
+    return (tr.data || []) as any[];
+  },
+  ['shop-tags'],
+  { revalidate: 60, tags: ['shop'] },
+);
+
+// Tải TẤT CẢ các trang 1000 dòng SONG SONG
 async function fetchProducts(tagCols: string, priceCols: boolean, pinCol = true): Promise<any> {
-  const extra = (priceCols ? ',old_price,price_updated_at' : '') + (pinCol ? ',pinned_at' : '');
-  return getSupabase()
-    .from('products')
-    .select(`id,name,slug,description,price,image_url,created_at${extra},product_tags(tags(${tagCols}))`)
-    .eq('is_active', true)
-    .order('created_at', { ascending: false });
+  try {
+    const total = await countActive().catch(() => PAGE);
+    const starts: number[] = [];
+    for (let f = 0; f < Math.max(total, 1); f += PAGE) starts.push(f);
+    const pages = await Promise.all(starts.map((f) => fetchPage(f, tagCols, priceCols, pinCol)));
+    // Phòng khi đếm sai/thiếu: trang cuối còn đầy thì tải tiếp cho tới khi hết
+    let last = pages[pages.length - 1] || [];
+    let next = starts[starts.length - 1] + PAGE;
+    while (last.length >= PAGE && next < 50000) {
+      last = await fetchPage(next, tagCols, priceCols, pinCol);
+      pages.push(last);
+      next += PAGE;
+    }
+    return { data: pages.flat(), error: null };
+  } catch (e: any) {
+    return { data: null, error: e };
+  }
 }
 
 export default function Home({ searchParams }: { searchParams: SearchParams }) {
@@ -56,7 +111,7 @@ async function ShopData({ searchParams }: { searchParams: SearchParams }) {
         id: p.id,
         name: fixName(p.name),
         slug: p.slug,
-        description: p.description,
+        description: null,
         price: Number(p.price),
         image_url: p.image_url,
         created_at: p.created_at,
@@ -73,10 +128,8 @@ async function ShopData({ searchParams }: { searchParams: SearchParams }) {
 
   // Tất cả tag của shop (kể cả tag chưa gắn cho sản phẩm nào)
   try {
-    let tr: any = await getSupabase().from('tags').select('name,group_name').order('name');
-    if (tr.error) tr = await getSupabase().from('tags').select('name').order('name'); // chưa có cột group_name
-    if (tr.error) throw tr.error;
-    tagList = (tr.data || []).map((t: any) => ({ name: t.name, group: t.group_name ?? null }));
+    const rows = await fetchTags();
+    tagList = rows.map((t: any) => ({ name: t.name, group: t.group_name ?? null }));
   } catch (e: any) {
     console.error('TAGS ERROR:', e?.message ?? e);
   }

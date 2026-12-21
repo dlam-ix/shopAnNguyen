@@ -156,6 +156,22 @@ export default function Shop({
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [detail, setDetail] = useState<ShopProduct | null>(null);
+  // Mô tả không tải sẵn ở danh sách: lấy riêng khi khách mở chi tiết sản phẩm
+  const [descs, setDescs] = useState<Record<string, string | null>>({});
+  useEffect(() => {
+    if (!detail || detail.id in descs) return;
+    const id = detail.id;
+    let alive = true;
+    getSupabase()
+      .from('products')
+      .select('description')
+      .eq('id', id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (alive) setDescs((d) => ({ ...d, [id]: (data?.description as string | null) ?? null }));
+      });
+    return () => { alive = false; };
+  }, [detail, descs]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string; cart: boolean } | null>(null);
   const toastTimer = useRef<number | null>(null);
@@ -870,7 +886,7 @@ export default function Shop({
                   ))}
                 </div>
               )}
-              {detail.description?.trim() && <p className="gh-detail-desc">{detail.description}</p>}
+              {(descs[detail.id] ?? detail.description)?.trim() && <p className="gh-detail-desc">{descs[detail.id] ?? detail.description}</p>}
               <ul className="gh-detail-meta">
                 <li>Đăng {fmtTime(detail.created_at)}</li>
                 {priceDir(detail) && detail.price_updated_at && (

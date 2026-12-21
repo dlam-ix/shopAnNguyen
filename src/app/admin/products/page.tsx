@@ -1,5 +1,6 @@
 'use client';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { revalidateShop } from '@/lib/revalidateShop';
 import { getSupabase } from '@/lib/supabase';
 import { uniqueSlug } from '@/lib/slug';
 import { deleteImage, uploadImage } from '@/lib/imageApi';
@@ -28,7 +29,7 @@ const vndText = (raw: string) => {
 };
 
 // Gom hashtag theo nhóm để chọn cho dễ: Dòng sản phẩm, Series, Hãng, Event... rồi các nhóm khác, "Chưa có nhóm" cuối
-const GROUP_ORDER = ['Dòng sản phẩm', 'Series', 'Hãng', 'Event'];
+const GROUP_ORDER = ['Hãng', 'Dòng sản phẩm', 'Series', 'Event'];
 function groupTags(tags: Tag[]): [string, Tag[]][] {
   const map = new Map<string, Tag[]>();
   for (const t of tags) {
@@ -157,16 +158,26 @@ export default function Products() {
   }, [items, search, filterTags, onlyNoTag]);
 
   const load = useCallback(async () => {
-    let res: any = await supabase
-      .from('products')
-      .select('id,name,price,is_active,image_url,pinned_at,product_tags(tag_id)')
-      .order('created_at', { ascending: false });
+    // Supabase chỉ trả tối đa 1000 dòng mỗi lần -> tải từng trang rồi gộp
+    const loadAll = async (cols: string) => {
+      const all: any[] = [];
+      for (let from = 0; from < 50000; from += 1000) {
+        const r: any = await supabase
+          .from('products')
+          .select(cols)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: true })
+          .range(from, from + 999);
+        if (r.error) return r;
+        all.push(...(r.data || []));
+        if (!r.data || r.data.length < 1000) break;
+      }
+      return { data: all, error: null };
+    };
+    let res: any = await loadAll('id,name,price,is_active,image_url,pinned_at,product_tags(tag_id)');
     if (res.error) {
       // chưa có cột pinned_at (chưa chạy pin.sql) thì vẫn tải danh sách như cũ
-      res = await supabase
-        .from('products')
-        .select('id,name,price,is_active,image_url,product_tags(tag_id)')
-        .order('created_at', { ascending: false });
+      res = await loadAll('id,name,price,is_active,image_url,product_tags(tag_id)');
     }
     if (res.error) setMsg({ type: 'error', text: res.error.message });
     setItems((res.data as Product[]) || []);
@@ -178,6 +189,7 @@ export default function Products() {
       tagRows = r2.data;
     }
     setTags((tagRows as Tag[]) || []);
+    revalidateShop();
   }, [supabase]);
 
   useEffect(() => { load(); }, [load]);
