@@ -25,6 +25,7 @@ export type ShopProduct = {
 };
 
 const CART_KEY = 'list-order-cart';
+const GROUP_HUE: Record<string, number> = { 'Dòng sản phẩm': 215, Series: 265, 'Hãng': 28, Event: 335 };
 const NEW_DAYS = 7; // nhãn NEW chỉ hiện trong số ngày này kể từ lúc admin đăng
 const PAGE_SIZE = 35;
 const HERO_N = 4; // số sản phẩm mỗi khung "Mới lên kệ" / "Giảm giá"
@@ -59,9 +60,21 @@ type CardProps = {
   onOpen: (p: ShopProduct) => void;
   onAdd: (p: ShopProduct) => void;
   onTag: (t: string) => void;
+  groupOf: Record<string, string>;
 };
 
-const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpen, onAdd, onTag }: CardProps) {
+const TAG_RANK = ['Hãng', 'Dòng sản phẩm', 'Series'];
+function sortTags(tags: string[], groupOf: Record<string, string>) {
+  const rank = (t: string) => {
+    const g = groupOf[t];
+    if (!g) return 1000;
+    const i = TAG_RANK.indexOf(g);
+    return i >= 0 ? i : 100;
+  };
+  return [...tags].sort((a, b) => rank(a) - rank(b));
+}
+
+const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpen, onAdd, onTag, groupOf }: CardProps) {
   const dir = priceDir(p);
   return (
     <article className="gh-card">
@@ -93,11 +106,11 @@ const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpe
         {p.name}
       </h3>
       <div className="gh-tags">
-        {p.tags.map((t) => (
+        {sortTags(p.tags, groupOf).map((t) => (
           <button
             key={t}
-            className={`gh-tag ${selTags.includes(t) ? 'on' : ''}`}
-            style={tagStyle(t)}
+            className={`gh-tag gh-tagp ${selTags.includes(t) ? 'on' : ''}`}
+            data-g={groupOf[t] || 'other'}
             title="Lọc theo tag này"
             onClick={() => onTag(t)}
           >
@@ -318,6 +331,26 @@ export default function Shop({
       .filter((t) => !catSet.has(t))
       .sort((a, b) => (total[b] || 0) - (total[a] || 0) || a.localeCompare(b, 'vi'));
   }, [allTags, products, catSet]);
+
+  // tên tag -> nhóm (để tô màu tag đồng bộ với menu)
+  const groupOf = useMemo(() => {
+    const m: Record<string, string> = {};
+    for (const t of tagList) if (t.group) m[t.name] = t.group;
+    return m;
+  }, [tagList]);
+
+  // Chia tag "khác" theo nhóm (Dòng sản phẩm / Series / Hãng / Event / ...) cho dễ tìm
+  const otherGroups = useMemo(() => {
+    const ORDER = ['Dòng sản phẩm', 'Series', 'Hãng']; // còn lại (Event, nhóm khác...) xếp sau, tag chưa có nhóm cuối cùng
+    const groupOf = new Map(tagList.map((t) => [t.name, t.group || '']));
+    const map = new Map<string, string[]>();
+    for (const t of otherTags) {
+      const g = groupOf.get(t) || '';
+      map.set(g, [...(map.get(g) || []), t]);
+    }
+    const rank = (g: string) => (g === '' ? 999 : ORDER.includes(g) ? ORDER.indexOf(g) : ORDER.length);
+    return Array.from(map.entries()).sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0], 'vi'));
+  }, [otherTags, tagList]);
 
   const dealCount = useMemo(
     () => ({
@@ -574,25 +607,34 @@ export default function Shop({
 
               <section>
                 <h4>Tag khác</h4>
-                <div className="gh-fbox">
-                  {otherTags.length === 0 && <span className="muted">Shop chưa có tag nào.</span>}
-                  {otherTags.map((t) => {
-                    const on = selTags.includes(t);
-                    const n = tagCounts[t] || 0;
-                    return (
-                      <button
-                        key={t}
-                        className={`gh-chip ${on ? 'on' : ''}`}
-                        style={tagStyle(t)}
-                        disabled={!on && n === 0}
-                        aria-pressed={on}
-                        onClick={() => toggleTag(t)}
-                      >
-                        {on && '✓ '}{t}<i>{n}</i>
-                      </button>
-                    );
-                  })}
-                </div>
+                {otherTags.length === 0 && <span className="muted">Shop chưa có tag nào.</span>}
+                {otherGroups.map(([g, list]) => {
+                  // chỉ hiện tag còn sản phẩm theo bộ lọc hiện tại (tag đang chọn luôn hiện)
+                  const shownTags = list.filter((t) => selTags.includes(t) || (tagCounts[t] || 0) > 0);
+                  if (!shownTags.length) return null;
+                  return (
+                    <div className="gh-tg" key={g || 'none'} data-g={GROUP_HUE[g] !== undefined ? g : 'other'}>
+                      {otherGroups.length > 1 && <div className="gh-tg-h">{g || 'Khác'}</div>}
+                      <div className="gh-pills">
+                        {shownTags.map((t) => {
+                          const on = selTags.includes(t);
+                          return (
+                            <button
+                              key={t}
+                              className={`gh-pill ${on ? 'on' : ''}`}
+                              aria-pressed={on}
+                              onClick={() => toggleTag(t)}
+                            >
+                              {on && <span className="gh-pill-ok">✓</span>}
+                              <span className="gh-pill-t">{t}</span>
+                              <em>{tagCounts[t] || 0}</em>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
               </section>
               {(dealCount.changed > 0 || deal) && (
                 <section>
@@ -719,6 +761,7 @@ export default function Shop({
               onOpen={setDetail}
               onAdd={addToCart}
               onTag={toggleTag}
+              groupOf={groupOf}
             />
           ))}
         </section>
@@ -814,11 +857,11 @@ export default function Shop({
               </div>
               {detail.tags.length > 0 && (
                 <div className="gh-tags">
-                  {detail.tags.map((t) => (
+                  {sortTags(detail.tags, groupOf).map((t) => (
                     <button
                       key={t}
-                      className="gh-tag"
-                      style={tagStyle(t)}
+                      className="gh-tag gh-tagp"
+                      data-g={groupOf[t] || 'other'}
                       title="Xem các sản phẩm cùng tag"
                       onClick={() => { setSelTags([t]); setDetail(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                     >

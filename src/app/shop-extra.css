@@ -104,3 +104,37 @@ html[data-theme='dark'] .acc-pop{background:#10163f;color:#e6eaf2;border-color:r
 /* Ẩn mũi tên tăng/giảm trong ô nhập số (tránh lăn chuột/bấm nhầm làm đổi giá) */
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+/* ===== Tag trong menu: nhóm + viên thuốc gọn ===== */
+.gh-tg{margin:0 0 14px;--g:165}
+.gh-tg[data-g='Dòng sản phẩm']{--g:215}
+.gh-tg[data-g='Series']{--g:265}
+.gh-tg[data-g='Hãng']{--g:28}
+.gh-tg[data-g='Event']{--g:335}
+.gh-tg-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 12px/1 var(--font-head);letter-spacing:1.2px;text-transform:uppercase;color:hsl(var(--g) 70% 62%);opacity:.95}
+.gh-tg-h::after{content:'';flex:1;height:1px;background:hsl(var(--g) 60% 55% / .28)}
+.gh-pills{display:flex;flex-wrap:wrap;gap:7px}
+.gh-pill{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:5px 7px 5px 12px;border:1px solid hsl(var(--g) 65% 60% / .35);border-radius:999px;background:hsl(var(--g) 70% 55% / .13);color:hsl(var(--g) 85% 82%);font:600 14.5px/1.1 var(--font-body);letter-spacing:.1px;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+.gh-pill:hover{background:hsl(var(--g) 70% 55% / .24);border-color:hsl(var(--g) 70% 65% / .6)}
+.gh-pill:active{transform:scale(.96)}
+.gh-pill em{font-style:normal;font-weight:700;font-size:12px;min-width:24px;padding:3px 7px;border-radius:999px;background:hsl(var(--g) 70% 20% / .55);color:hsl(var(--g) 90% 85%);text-align:center}
+.gh-pill.on{background:hsl(var(--g) 72% 52%);border-color:transparent;color:#fff;box-shadow:0 2px 10px hsl(var(--g) 80% 40% / .45)}
+.gh-pill.on em{background:rgba(255,255,255,.24);color:#fff}
+.gh-pill-ok{font-size:12px;margin-right:-2px}
+/* giao diện sáng */
+html[data-theme='light'] .gh-tg-h,html:not([data-theme='dark']) .gh-tg-h{color:hsl(var(--g) 60% 36%)}
+html[data-theme='light'] .gh-pill,html:not([data-theme='dark']) .gh-pill{color:hsl(var(--g) 65% 26%);background:hsl(var(--g) 80% 94%);border-color:hsl(var(--g) 55% 78%)}
+html[data-theme='light'] .gh-pill em,html:not([data-theme='dark']) .gh-pill em{background:hsl(var(--g) 60% 85%);color:hsl(var(--g) 70% 24%)}
+html[data-theme='light'] .gh-pill.on,html:not([data-theme='dark']) .gh-pill.on{background:hsl(var(--g) 70% 42%);color:#fff}
+html[data-theme='light'] .gh-pill.on em,html:not([data-theme='dark']) .gh-pill.on em{background:rgba(255,255,255,.25);color:#fff}
+
+/* ===== Tag ở thẻ sản phẩm / chi tiết: cùng kiểu & màu với tag trong menu ===== */
+.gh-tagp{--g:165;display:inline-flex!important;align-items:center;min-height:26px;padding:2px 11px!important;border:1px solid hsl(var(--g) 65% 60% / .35)!important;border-radius:999px!important;background:hsl(var(--g) 70% 55% / .13)!important;color:hsl(var(--g) 85% 82%)!important;font:600 13px/1.2 var(--font-body)!important;letter-spacing:.1px!important;text-transform:none!important;box-shadow:none!important;transition:background .15s,border-color .15s}
+.gh-tagp[data-g='Dòng sản phẩm']{--g:215}
+.gh-tagp[data-g='Series']{--g:265}
+.gh-tagp[data-g='Hãng']{--g:28}
+.gh-tagp[data-g='Event']{--g:335}
+.gh-tagp:hover:not(.on){background:hsl(var(--g) 70% 55% / .26)!important;border-color:hsl(var(--g) 70% 65% / .6)!important}
+.gh-tagp.on{background:hsl(var(--g) 72% 52%)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 2px 8px hsl(var(--g) 80% 40% / .4)!important}
+html[data-theme='light'] .gh-tagp:not(.on),html:not([data-theme='dark']) .gh-tagp:not(.on){background:hsl(var(--g) 80% 94%)!important;border-color:hsl(var(--g) 55% 78%)!important;color:hsl(var(--g) 65% 26%)!important}
+html:not([data-theme='dark']) .gh-tagp.on{background:hsl(var(--g) 70% 42%)!important;color:#fff!important}
