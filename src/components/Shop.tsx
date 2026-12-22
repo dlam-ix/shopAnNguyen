@@ -1,8 +1,9 @@
 'use client';
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import AccountMenu from '@/components/AccountMenu';
-import { getSupabase } from '@/lib/supabase';
+import FxToggle from '@/components/FxToggle';
 import ThemeToggle from '@/components/ThemeToggle';
+import { getSupabase } from '@/lib/supabase';
 import { fmtTime, money, norm, tagStyle } from '@/lib/format';
 import { buildQuery, parseQuery, type DealKey, type ShopQuery, type SortKey } from '@/lib/shopQuery';
 import { CONTACTS, PRIORITY_TAGS, SHOP_INFO } from '@/lib/shopInfo';
@@ -569,6 +570,7 @@ export default function Shop({
 
           <div className="gh-right">
             <ThemeToggle />
+            <FxToggle />
             <AccountMenu />
             <button className="gh-cartbtn" aria-label={count > 0 ? `Giỏ hàng (${count} món)` : 'Giỏ hàng'} onClick={() => setCartOpen(true)}>
               <CartIcon />

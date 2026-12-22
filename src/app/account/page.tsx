@@ -1,7 +1,17 @@
 'use client';
 import { useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
-import ThemeToggle from '@/components/ThemeToggle';
+
+// Dịch các lỗi hay gặp sang tiếng Việt cho dễ hiểu
+function viText(m?: string) {
+  const t = m || '';
+  if (/invalid login/i.test(t)) return 'Sai email hoặc mật khẩu.';
+  if (/already registered|already been registered/i.test(t)) return 'Email này đã đăng ký, hãy đăng nhập.';
+  if (/at least 6|weak/i.test(t)) return 'Mật khẩu cần ít nhất 6 ký tự.';
+  if (/rate limit|too many/i.test(t)) return 'Thử quá nhiều lần, hãy đợi vài phút rồi thử lại.';
+  if (/confirm/i.test(t)) return 'Tài khoản chưa xác nhận email.';
+  return t || 'Có lỗi xảy ra';
+}
 
 export default function Account() {
   const [mode, setMode] = useState<'in' | 'up'>('in');
@@ -25,9 +35,15 @@ export default function Account() {
         });
         if (error) throw error;
         if (!data.session) {
-          setMsg('Đã đăng ký. Hãy kiểm tra email để xác nhận tài khoản rồi đăng nhập.');
-          setMode('in');
-          return;
+          // Nếu Supabase đã tắt "Confirm email" thì đăng nhập luôn được; còn bật thì báo cần xác nhận
+          const r = await s.auth.signInWithPassword({ email, password });
+          if (r.error) {
+            setMsg(/confirm/i.test(r.error.message)
+              ? 'Tài khoản đã tạo nhưng Supabase đang bắt xác nhận email. Chủ shop cần tắt "Confirm email" trong Supabase.'
+              : viText(r.error.message));
+            setMode('in');
+            return;
+          }
         }
       } else {
         const { error } = await s.auth.signInWithPassword({ email, password });
@@ -35,7 +51,7 @@ export default function Account() {
       }
       window.location.href = '/';
     } catch (e: any) {
-      setMsg(e.message || 'Có lỗi xảy ra');
+      setMsg(viText(e.message));
     } finally {
       setBusy(false);
     }
@@ -45,7 +61,6 @@ export default function Account() {
     <main className="auth">
       <div className="auth-bar">
         <a href="/">← List Order</a>
-        <ThemeToggle />
       </div>
       <div className="auth-card">
         {/* eslint-disable-next-line @next/next/no-img-element */}

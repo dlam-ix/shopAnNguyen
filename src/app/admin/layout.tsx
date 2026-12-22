@@ -4,7 +4,6 @@ import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { useProfile } from '@/lib/useProfile';
-import ThemeToggle from '@/components/ThemeToggle';
 
 const NAV = [
   { href: '/admin', label: 'Tổng quan', exact: true },
@@ -16,6 +15,16 @@ const NAV = [
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const p = useProfile();
   const pathname = usePathname();
+
+  // Admin luôn giao diện tối; rời admin thì trả lại lựa chọn của người dùng
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    return () => {
+      let t: string | null = null;
+      try { t = localStorage.getItem('theme'); } catch { /* bỏ qua */ }
+      document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+    };
+  }, []);
 
   useEffect(() => {
     if (!p.loading && !p.email) window.location.href = '/login';
@@ -53,7 +62,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <small>Admin</small>
         </Link>
         <div className="ad-top-r">
-          <ThemeToggle />
           <button className="btn secondary sm" onClick={signOut}>Đăng xuất</button>
         </div>
       </header>
