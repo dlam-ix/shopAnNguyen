@@ -4,7 +4,8 @@ import { getSupabase } from '@/lib/supabase';
 import { money } from '@/lib/format';
 import { deleteImage } from '@/lib/imageApi';
 
-type Item = { name: string; price: number; qty: number };
+type Item = { name: string; price: number; qty: number; image?: string; slug?: string };
+type Cand = { image_url: string | null; slug: string; price: number };
 type Order = {
   id: string;
   code: string;
@@ -61,6 +62,9 @@ export default function Orders() {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  const [zoom, setZoom] = useState<string | null>(null);
+  // Đơn cũ chưa lưu ảnh: tra theo tên trong bảng sản phẩm (có thể ra nhiều mẫu trùng tên)
+  const [cands, setCands] = useState<Record<string, Cand[]>>({});
 
   const load = useCallback(async () => {
     const { data, error } = await s.from('orders').select('*').order('created_at', { ascending: false }).limit(500);
@@ -73,6 +77,22 @@ export default function Orders() {
   }, [s]);
 
   useEffect(() => { load(); }, [load]);
+
+  const openOrder = items.find((o) => o.id === open) || null;
+  useEffect(() => {
+    if (!openOrder) return;
+    const need = Array.from(new Set(openOrder.items.filter((i) => !i.image && !(i.name in cands)).map((i) => i.name)));
+    if (!need.length) return;
+    let alive = true;
+    s.from('products').select('name,slug,price,image_url').in('name', need).then(({ data }) => {
+      if (!alive) return;
+      const m: Record<string, Cand[]> = {};
+      for (const n of need) m[n] = [];
+      for (const r of (data as any[]) || []) (m[r.name] ||= []).push({ image_url: r.image_url, slug: r.slug, price: Number(r.price) });
+      setCands((c) => ({ ...c, ...m }));
+    });
+    return () => { alive = false; };
+  }, [openOrder, cands, s]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -252,12 +272,29 @@ export default function Orders() {
                       <td colSpan={7} style={{ background: 'rgba(127,127,127,.07)' }}>
                         <div style={{ display: 'grid', gap: 10 }}>
                           <div>
-                            {o.items.map((i, k) => (
-                              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '3px 0' }}>
-                                <span>{i.name} × {i.qty}</span>
-                                <span>{money(i.price * i.qty)}</span>
-                              </div>
-                            ))}
+                            {o.items.map((i, k) => {
+                              const list: Cand[] = i.image ? [{ image_url: i.image, slug: i.slug || '', price: i.price }] : (cands[i.name] || []);
+                              // nhiều mẫu trùng tên: ưu tiên mẫu cùng giá (giá bán trong đơn có thể là giá đã giảm nên vẫn hiện tất cả)
+                              const same = list.filter((c) => c.price === i.price);
+                              const show = same.length && same.length < list.length ? [...same, ...list.filter((c) => c.price !== i.price)] : list;
+                              return (
+                                <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 0' }}>
+                                  <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                                    {show.slice(0, 4).map((c, n) => c.image_url ? (
+                                      // eslint-disable-next-line @next/next/no-img-element
+                                      <img key={n} src={c.image_url} alt={i.name} title="Bấm để phóng to" onClick={() => setZoom(c.image_url)}
+                                        style={{ width: 64, height: 64, objectFit: 'contain', borderRadius: 8, cursor: 'zoom-in', background: 'rgba(255,255,255,.06)', border: n === 0 ? '1px solid rgba(128,128,128,.5)' : '1px dashed rgba(128,128,128,.4)' }} />
+                                    ) : null)}
+                                    {!show.length && <div style={{ width: 64, height: 64, borderRadius: 8, border: '1px dashed rgba(128,128,128,.4)', display: 'grid', placeItems: 'center', fontSize: 11 }} className="muted">{i.name in cands || i.image ? 'Không có ảnh' : '...'}</div>}
+                                  </div>
+                                  <div style={{ flex: 1, minWidth: 0 }}>
+                                    <div>{i.name} × {i.qty}</div>
+                                    {!i.image && show.length > 1 && <div className="muted" style={{ fontSize: 12 }}>Có {show.length} mẫu trùng tên (đơn cũ chưa lưu ảnh), ảnh viền liền là mẫu cùng giá.</div>}
+                                  </div>
+                                  <span>{money(i.price * i.qty)}</span>
+                                </div>
+                              );
+                            })}
                           </div>
                           {o.bill_url ? (
                             <div>
@@ -304,6 +341,12 @@ export default function Orders() {
           </tbody>
         </table>
       </div>
+      {zoom && (
+        <div onClick={() => setZoom(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.8)', zIndex: 1000, display: 'grid', placeItems: 'center', cursor: 'zoom-out', padding: 16 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={zoom} alt="" style={{ maxWidth: '95vw', maxHeight: '92vh', borderRadius: 10 }} />
+        </div>
+      )}
     </>
   );
 }

@@ -268,7 +268,7 @@ export default function Shop({
   // Lưu giỏ hiện tại rồi sang trang thanh toán (hiện QR)
   function goCheckout() {
     try {
-      const items = lines.map((l) => ({ name: l.p.name, price: unit(l.p), qty: l.qty }));
+      const items = lines.map((l) => ({ name: l.p.name, price: unit(l.p), qty: l.qty, image: l.p.image_url || '', slug: l.p.slug }));
       // Giỏ y hệt đơn đang có (khách quay lại giỏ rồi bấm mua lại) thì dùng lại MÃ CŨ, để không tạo đơn trùng
       const sig = (list: { name: string; price: number; qty: number }[]) =>
         list.map((i) => `${i.name}|${i.price}|${i.qty}`).sort().join(';');
@@ -318,7 +318,7 @@ export default function Shop({
   const dSort = useDeferredValue(sort);
   const dDeal = useDeferredValue(deal);
   // Chuẩn hóa tên (bỏ dấu) một lần, không làm lại mỗi lần gõ phím
-  const normNames = useMemo(() => new Map(products.map((p) => [p.id, norm(p.name)])), [products]);
+  const normNames = useMemo(() => new Map(products.map((p) => [p.id, norm(p.name + ' ' + p.tags.join(' '))])), [products]);
 
   const isNew = (p: ShopProduct) => now - new Date(p.created_at).getTime() < NEW_DAYS * 86400000;
 
@@ -380,10 +380,15 @@ export default function Shop({
   const base = useMemo(() => {
     const min = dMin === '' ? null : Number(dMin);
     const max = dMax === '' ? null : Number(dMax);
-    const q = norm(dSearch.trim());
+    // Tìm từng chữ riêng: mỗi chữ khách gõ đều phải có trong tên (hoặc tag), không cần đứng cạnh nhau hay đúng thứ tự
+    const words = norm(dSearch.trim()).split(/\s+/).filter(Boolean);
+    const q = words.length > 0;
     return products.filter((p) => {
       const price = unit(p);
-      if (q && !(normNames.get(p.id) ?? '').includes(q)) return false;
+      if (q) {
+        const hay = normNames.get(p.id) ?? '';
+        if (!words.every((w) => hay.includes(w))) return false;
+      }
       if (min !== null && price < min) return false;
       if (max !== null && price > max) return false;
       if (dDeal === 'down' && priceDir(p) !== 'down') return false;

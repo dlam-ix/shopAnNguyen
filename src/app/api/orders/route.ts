@@ -15,8 +15,11 @@ export async function POST(request: Request) {
   const rawItems: unknown[] = Array.isArray(body?.items) ? body.items.slice(0, 100) : [];
   const items = rawItems
     .map((i) => {
-      const o = i as { name?: unknown; price?: unknown; qty?: unknown };
-      return { name: String(o.name || '').slice(0, 200), price: Math.round(Number(o.price)) || 0, qty: Math.max(1, Math.round(Number(o.qty)) || 1) };
+      const o = i as { name?: unknown; price?: unknown; qty?: unknown; image?: unknown; slug?: unknown };
+      const image = typeof o.image === 'string' && /^https?:\/\//.test(o.image) ? o.image.slice(0, 500) : '';
+      const slug = typeof o.slug === 'string' ? o.slug.slice(0, 200) : '';
+      // image/slug giúp admin biết khách đặt đúng mẫu nào khi có nhiều mẫu trùng tên
+      return { name: String(o.name || '').slice(0, 200), price: Math.round(Number(o.price)) || 0, qty: Math.max(1, Math.round(Number(o.qty)) || 1), image, slug };
     })
     .filter((i) => i.name);
 
