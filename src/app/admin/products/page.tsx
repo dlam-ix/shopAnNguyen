@@ -4,7 +4,7 @@ import { revalidateShop } from '@/lib/revalidateShop';
 import { getSupabase } from '@/lib/supabase';
 import { uniqueSlug } from '@/lib/slug';
 import { deleteImage, uploadImage } from '@/lib/imageApi';
-import { fixName } from '@/lib/fixName';
+import { fixName, PRODUCT_GROUP } from '@/lib/fixName';
 
 type Product = {
   id: string;
@@ -118,6 +118,8 @@ export default function Products() {
   const supabase = getSupabase();
   const [items, setItems] = useState<Product[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
+  // tag thuộc nhóm "Dòng sản phẩm" -> tự viết HOA trong tên sản phẩm
+  const productCodes = useMemo(() => tags.filter((t) => t.group_name === PRODUCT_GROUP).map((t) => t.name), [tags]);
   const [msg, setMsg] = useState<Msg>(null);
   const [search, setSearch] = useState('');
   const [filterTags, setFilterTags] = useState<string[]>([]); // lọc theo tag (chọn nhiều = phải có đủ)
@@ -260,7 +262,7 @@ export default function Products() {
       const { data, error } = await supabase
         .from('products')
         .insert({
-          name: fixName(name),
+          name: fixName(name, productCodes),
           slug: uniqueSlug(name),
           price: priceNum,
           stock: 0, // cột này trong DB vẫn bắt buộc nhưng không còn dùng
@@ -302,7 +304,7 @@ export default function Products() {
   }
 
   async function saveEdit(p: Product) {
-    const newName = fixName(editName);
+    const newName = fixName(editName, productCodes);
     // Giá không đổi thì giữ nguyên; chỉ nhân 1000 khi bạn gõ giá mới
     const priceNum = editPrice.trim() === String(p.price) ? p.price : toVnd(Number(editPrice));
     if (!newName) return setMsg({ type: 'error', text: 'Tên sản phẩm không được để trống.' });

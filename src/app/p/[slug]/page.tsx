@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 import { fmtTime, money, tagStyle } from '@/lib/format';
 import { CONTACTS, contactLink } from '@/lib/shopInfo';
-import { fixName } from '@/lib/fixName';
+import { fixName, PRODUCT_GROUP } from '@/lib/fixName';
 import '@/app/shop.css';
 
 export const dynamic = 'force-dynamic';
@@ -19,9 +19,11 @@ const getProduct = cache(async (slug: string) => {
   if (res.error) res = await run('id,name,slug,description,price,image_url,created_at'); // chưa chạy SQL đổi giá
   if (res.error || !res.data) return null;
   const d = res.data;
+  const gr: any = await sb.from('tags').select('name').eq('group_name', PRODUCT_GROUP); // lỗi (chưa có cột group_name) thì bỏ qua
+  const codes: string[] = gr.error ? [] : (gr.data || []).map((t: any) => t.name);
   return {
     id: d.id as string,
-    name: fixName(d.name as string),
+    name: fixName(d.name as string, codes),
     description: (d.description ?? null) as string | null,
     price: Number(d.price),
     old_price: d.old_price == null ? null : Number(d.old_price),

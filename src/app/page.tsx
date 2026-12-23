@@ -4,7 +4,7 @@ import { getSupabase } from '@/lib/supabase';
 import Shop, { type ShopProduct } from '@/components/Shop';
 import ShopSkeleton from '@/components/ShopSkeleton';
 import { parseQuery } from '@/lib/shopQuery';
-import { fixName } from '@/lib/fixName';
+import { fixName, PRODUCT_GROUP } from '@/lib/fixName';
 
 export const dynamic = 'force-dynamic';
 
@@ -133,6 +133,10 @@ async function ShopData({ searchParams }: { searchParams: SearchParams }) {
   } catch (e: any) {
     console.error('TAGS ERROR:', e?.message ?? e);
   }
+
+  // Tag trong nhóm "Dòng sản phẩm" cũng tự viết HOA trong tên sản phẩm (ngoài các mã có sẵn như HG, MG...)
+  const codes = tagList.filter((t) => t.group === PRODUCT_GROUP).map((t) => t.name);
+  if (codes.length) products = products.map((p) => ({ ...p, name: fixName(p.name, codes) }));
 
   return <Shop products={products} failed={failed} tagList={tagList} initial={initial} />;
 }
