@@ -15,6 +15,7 @@ type Order = {
   items: Item[];
   customer_name: string | null;
   customer_email: string | null;
+  customer_facebook?: string | null;
   status: string;
   note: string | null;
   bill_url?: string | null;
@@ -128,7 +129,7 @@ export default function Orders() {
     return items.filter((o) => {
       if (!(TABS.find((t) => t.key === filter) || TABS[0]).match(o.status)) return false;
       if (!q) return true;
-      return norm([o.code, o.customer_name || '', o.customer_email || '', o.note || '', ...o.items.map((i) => i.name)].join(' ')).includes(q);
+      return norm([o.code, o.customer_name || '', o.customer_email || '', o.customer_facebook || '', o.note || '', ...o.items.map((i) => i.name)].join(' ')).includes(q);
     });
   }, [items, filter, search]);
 
@@ -248,7 +249,12 @@ export default function Orders() {
                       {dupOf.has(o.id) && <span className="badge-st off" style={{ marginLeft: 6, color: '#b45309' }} title="Có đơn khác cùng món và cùng tổng tiền gần đây. Nếu là đặt lặp thì bấm Đã hủy cho đơn thừa.">Nghi trùng</span>}
                     </td>
                     <td>{dt(o.created_at)}</td>
-                    <td>{o.customer_name || o.customer_email || <span className="muted">Khách vãng lai</span>}</td>
+                    <td>
+                      {o.customer_name || o.customer_email || <span className="muted">Khách vãng lai</span>}
+                      {o.customer_facebook && (
+                        <div><a href={o.customer_facebook} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, textDecoration: 'underline' }}>Facebook</a></div>
+                      )}
+                    </td>
                     <td>{o.plan === 'full' ? 'Cọc full (freeship)' : 'Cọc 50%'}{o.bill_url && <span title={`Có ảnh bill (${sizeText(o.bill_size)})`}> 🧾</span>}</td>
                     <td><strong>{money(o.total)}</strong></td>
                     <td>
@@ -315,6 +321,14 @@ export default function Orders() {
                             {o.plan === 'half' && <> · Còn lại khi hàng về: <strong>{money(o.total - deposit(o))}</strong></>}
                             {o.customer_email && <> · {o.customer_email}</>}
                           </div>
+                          {o.customer_facebook && (
+                            <div>
+                              Facebook khách:{' '}
+                              <a href={o.customer_facebook} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline' }}>
+                                {o.customer_facebook.replace(/^https?:\/\/(www\.|m\.)?/, '')}
+                              </a>
+                            </div>
+                          )}
                           <div className="field" style={{ margin: 0 }}>
                             <label>Ghi chú (tự lưu khi bấm ra ngoài)</label>
                             <textarea

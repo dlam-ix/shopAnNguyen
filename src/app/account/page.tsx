@@ -13,9 +13,26 @@ function viText(m?: string) {
   return t || 'Có lỗi xảy ra';
 }
 
+// Chuẩn hóa link Facebook khách nhập; trả về null nếu không phải link Facebook/Messenger
+function cleanFb(raw: string): string | null {
+  let v = raw.trim();
+  if (!v) return null;
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
+  try {
+    const u = new URL(v);
+    const h = u.hostname.toLowerCase().replace(/^(www\.|m\.|mbasic\.|web\.)/, '');
+    if (!['facebook.com', 'fb.com', 'fb.me', 'messenger.com', 'm.me'].includes(h)) return null;
+    if (u.pathname.length <= 1 && !u.search) return null; // chỉ có tên miền, chưa có trang cá nhân
+    return u.toString().slice(0, 300);
+  } catch {
+    return null;
+  }
+}
+
 export default function Account() {
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [name, setName] = useState('');
+  const [fb, setFb] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [msg, setMsg] = useState('');
@@ -28,10 +45,15 @@ export default function Account() {
     try {
       const s = getSupabase();
       if (mode === 'up') {
+        const facebook = cleanFb(fb);
+        if (!facebook) {
+          setMsg('Link Facebook chưa đúng. Hãy dán link trang cá nhân, ví dụ: facebook.com/ten.cua.ban');
+          return;
+        }
         const { data, error } = await s.auth.signUp({
           email,
           password,
-          options: { data: { full_name: name.trim() } },
+          options: { data: { full_name: name.trim(), facebook } },
         });
         if (error) throw error;
         if (!data.session) {
@@ -72,6 +94,22 @@ export default function Account() {
             <div className="field">
               <label>Họ tên</label>
               <input required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
+          )}
+          {mode === 'up' && (
+            <div className="field">
+              <label>Link Facebook của bạn</label>
+              <input
+                required
+                inputMode="url"
+                autoComplete="off"
+                placeholder="facebook.com/ten.cua.ban"
+                value={fb}
+                onChange={(e) => setFb(e.target.value)}
+              />
+              <small className="muted" style={{ display: 'block', marginTop: 4 }}>
+                Để shop liên hệ và báo đơn cho bạn. Mở Facebook, vào trang cá nhân, bấm &quot;Sao chép liên kết&quot;.
+              </small>
             </div>
           )}
           <div className="field">

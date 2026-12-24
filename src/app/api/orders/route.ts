@@ -30,12 +30,15 @@ export async function POST(request: Request) {
   // Nếu khách đã đăng nhập thì lưu kèm tên/email
   let customer_name: string | null = null;
   let customer_email: string | null = null;
+  let customer_facebook: string | null = null;
   const header = request.headers.get('authorization');
   const token = header?.startsWith('Bearer ') ? header.slice(7) : '';
   if (token && anon) {
     const { data } = await createClient(url, anon, { auth: { persistSession: false } }).auth.getUser(token);
     if (data.user) {
       customer_email = data.user.email ?? null;
+      const fb = data.user.user_metadata?.facebook;
+      customer_facebook = typeof fb === 'string' && /^https?:\/\//.test(fb) ? fb.slice(0, 300) : null;
       customer_name = ((data.user.user_metadata?.full_name || data.user.user_metadata?.name || '') as string).trim() || null;
     }
   }
@@ -44,7 +47,13 @@ export async function POST(request: Request) {
   const row: Record<string, unknown> = { code, plan, total, items, updated_at: new Date().toISOString() };
   if (customer_email) { row.customer_email = customer_email; row.customer_name = customer_name; }
   // upsert theo mã đơn: khách đổi cách thanh toán thì cập nhật, không đụng tới trạng thái admin đã đặt
-  const { error } = await admin.from('orders').upsert(row, { onConflict: 'code' });
+  if (customer_facebook) row.customer_facebook = customer_facebook;
+  let { error } = await admin.from('orders').upsert(row, { onConflict: 'code' });
+  // Chưa chạy facebook.sql (chưa có cột customer_facebook) thì vẫn lưu đơn như bình thường
+  if (error && /customer_facebook/.test(error.message)) {
+    delete row.customer_facebook;
+    ({ error } = await admin.from('orders').upsert(row, { onConflict: 'code' }));
+  }
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ ok: true });
 }
