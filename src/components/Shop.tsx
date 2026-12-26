@@ -726,7 +726,6 @@ export default function Shop({
                 <div className="gh-hp-head">
                   <div>
                     <h2>NEW</h2>
-                    <p>Mới cập nhật</p>
                   </div>
                   <button className="gh-hp-more" onClick={() => document.getElementById('gh-all')?.scrollIntoView({ behavior: 'smooth' })}>
                     Xem tất cả ›
@@ -740,7 +739,6 @@ export default function Shop({
                   <div className="gh-hp-head">
                     <div>
                       <h2>Giảm giá</h2>
-                      <p>Giá vừa giảm</p>
                     </div>
                     <button className="gh-hp-more" onClick={() => { setDeal('down'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
                       Xem tất cả ›
