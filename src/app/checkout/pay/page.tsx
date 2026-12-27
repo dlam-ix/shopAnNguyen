@@ -47,7 +47,7 @@ function orderMsg(d: Snapshot): string {
   const dep = depositOf(d.total);
   const pc = Math.round(DEPOSIT_RATE * 100);
   return d.plan === 'full'
-    ? `Mình đặt đơn ${d.code}:\n${itemsText}\nTổng ${money(d.total)}, mình đã thanh toán đủ (freeship) và đã gửi bill trên web ạ.`
+    ? `Mình đặt đơn ${d.code}:\n${itemsText}\nTổng ${money(d.total)}, mình đã thanh toán đủ và đã gửi bill trên web ạ.`
     : `Mình đặt đơn ${d.code}:\n${itemsText}\nTổng ${money(d.total)}, mình đã cọc ${pc}% (${money(dep)}), phần còn lại ${money(d.total - dep)} thanh toán khi hàng về. Mình đã gửi bill trên web ạ.`;
 }
 
@@ -206,7 +206,7 @@ export default function Checkout() {
               <strong>{money(pay)}</strong>
             </div>
             {full ? (
-              <p className="pay-note">Thanh toán đủ <b>{money(snap.total)}</b> · <b>Freeship</b> · Không cần trả thêm khi hàng về.</p>
+              <p className="pay-note">Thanh toán đủ <b>{money(snap.total)}</b> · Không cần trả thêm khi hàng về.</p>
             ) : (
               <p className="pay-note">
                 Tổng đơn <b>{money(snap.total)}</b> · Cọc ngay <b>{money(deposit)}</b> · Còn lại <b>{money(rest)}</b> thanh toán nốt <b>khi hàng về</b>.
@@ -252,7 +252,7 @@ export default function Checkout() {
                 <li><b>Chọn ảnh bill</b> rồi bấm <b>Gửi bill</b> ngay trên trang này (bắt buộc, mã đơn <b>{snap.code}</b>).</li>
                 <li>Gửi bill xong, <b>tin nhắn đặt hàng tới shop tự mở</b>, bạn chỉ cần bấm gửi để shop chốt đơn.</li>
                 {full ? (
-                  <li>Shop xác nhận và gửi hàng, <b>freeship</b>.</li>
+                  <li>Shop xác nhận và gửi hàng.</li>
                 ) : (
                   <li>Khi hàng về, shop báo và bạn thanh toán nốt <b>{money(rest)}</b>.</li>
                 )}
@@ -329,7 +329,6 @@ export default function Checkout() {
                 {full ? (
                   <>
                     <div><span>Thanh toán đủ (chuyển bây giờ)</span><b>{money(snap.total)}</b></div>
-                    <div><span>Ship</span><b>Freeship</b></div>
                   </>
                 ) : (
                   <>

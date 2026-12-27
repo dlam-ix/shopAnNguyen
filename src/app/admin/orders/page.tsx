@@ -255,7 +255,7 @@ export default function Orders() {
                         <div><a href={o.customer_facebook} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, textDecoration: 'underline' }}>Facebook</a></div>
                       )}
                     </td>
-                    <td>{o.plan === 'full' ? 'Cọc full (freeship)' : 'Cọc 50%'}{o.bill_url && <span title={`Có ảnh bill (${sizeText(o.bill_size)})`}> 🧾</span>}</td>
+                    <td>{o.plan === 'full' ? 'Cọc full' : 'Cọc 50%'}{o.bill_url && <span title={`Có ảnh bill (${sizeText(o.bill_size)})`}> 🧾</span>}</td>
                     <td><strong>{money(o.total)}</strong></td>
                     <td>
                       <select

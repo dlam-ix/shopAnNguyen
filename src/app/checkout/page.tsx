@@ -73,9 +73,8 @@ export default function CheckoutChoose() {
     {
       id: 'full',
       title: 'Cọc full',
-      badge: 'Freeship',
       amount: amountFor('full', snap.total),
-      lines: ['Chuyển khoản đủ một lần', 'Được freeship', 'Không cần trả thêm khi hàng về'],
+      lines: ['Chuyển khoản đủ một lần', 'Không cần trả thêm khi hàng về'],
     },
     {
       id: 'half',
