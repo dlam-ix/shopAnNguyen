@@ -38,12 +38,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Bạn cần chọn ảnh bill trước khi gửi.' }, { status: 400 });
   }
   {
-    const ext = TYPES[file.type];
+    // máy Android đôi khi gửi file không có loại: đoán theo 4 byte đầu
+    let mime = file.type;
+    if (!TYPES[mime]) {
+      const h = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+      if (h[0] === 0xff && h[1] === 0xd8) mime = 'image/jpeg';
+      else if (h[0] === 0x89 && h[1] === 0x50) mime = 'image/png';
+      else if (h[0] === 0x52 && h[1] === 0x49 && h[8] === 0x57) mime = 'image/webp';
+    }
+    const ext = TYPES[mime];
     if (!ext) return NextResponse.json({ error: 'Chỉ nhận ảnh JPG, PNG hoặc WebP.' }, { status: 400 });
     if (file.size > MAX_BYTES) return NextResponse.json({ error: 'Ảnh tối đa 3MB.' }, { status: 413 });
     try {
       const key = `bills/${code}-${crypto.randomUUID()}.${ext}`;
-      await putObject(key, Buffer.from(await file.arrayBuffer()), file.type);
+      await putObject(key, Buffer.from(await file.arrayBuffer()), mime);
       patch.bill_url = publicUrl(key);
       patch.bill_size = file.size;
       // gửi lại bill mới thì xóa bill cũ cho đỡ rác

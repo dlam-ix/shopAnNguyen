@@ -126,3 +126,8 @@ html[data-theme='dark'] .pay-warn{color:#f5cf7a}
 .pay-err{margin:0;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,.14);color:#b91c1c;font-size:14px}
 html[data-theme='dark'] .pay-ok{color:#86efac}
 html[data-theme='dark'] .pay-err{color:#fca5a5}
+
+.pay-inapp{margin:0 0 12px;padding:12px 14px;border-radius:10px;border:1px solid #f5b942;background:rgba(245,185,66,.14);font-size:13.5px;line-height:1.5}
+.pay-inapp-btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 6px}
+.pay-inapp-btns a,.pay-inapp-btns button{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:8px;border:1px solid #f5b942;background:transparent;color:inherit;font:600 13px inherit;text-decoration:none;cursor:pointer}
+.pay-inapp small{opacity:.85}

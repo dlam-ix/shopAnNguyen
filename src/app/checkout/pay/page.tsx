@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CONTACTS, SHOP_INFO, contactLink } from '@/lib/shopInfo';
 import { CHECKOUT_KEY, DEPOSIT_RATE, PAYMENT, amountFor, depositOf, qrUrl, transferNote, type Plan } from '@/lib/payment';
 import { money } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
 import { compressBill } from '@/lib/compressBill';
+import { chromeIntent, detectInApp } from '@/lib/inApp';
 import { CONFIRMED, fetchStatus } from '@/lib/orderSync';
 import '@/app/shop.css';
 import '../checkout.css';
@@ -29,7 +30,8 @@ function CopyBtn({ text }: { text: string }) {
 }
 
 // Ghi đơn lên server. CHỈ gọi lúc khách gửi bill chuyển khoản: chưa gửi bill thì đơn chưa được ghi vào hệ thống.
-async function saveOrder(d: Snapshot): Promise<boolean> {
+// Trả về null nếu ghi được, ngược lại trả về lý do lỗi
+async function saveOrder(d: Snapshot): Promise<string | null> {
   try {
     let token = '';
     try { token = (await getSupabase().auth.getSession()).data.session?.access_token || ''; } catch { /* chưa đăng nhập */ }
@@ -38,9 +40,11 @@ async function saveOrder(d: Snapshot): Promise<boolean> {
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ code: d.code, total: d.total, plan: d.plan, items: d.items }),
     });
-    return r.ok;
+    if (r.ok) return null;
+    const j = await r.json().catch(() => null);
+    return j?.error || `Server báo lỗi (mã ${r.status})`;
   } catch {
-    return false;
+    return 'Không kết nối được tới shop';
   }
 }
 
@@ -61,8 +65,13 @@ export default function Checkout() {
   const [billPrev, setBillPrev] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [popupBlocked, setPopupBlocked] = useState(false);
+  const [inApp, setInApp] = useState<string | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+  useEffect(() => { setInApp(detectInApp()); }, []);
   const [confirmed, setConfirmed] = useState(false); // shop đã xác nhận cọc
   const [reportMsg, setReportMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const msgRef = useRef<HTMLParagraphElement | null>(null);
+  useEffect(() => { if (reportMsg) msgRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [reportMsg]);
 
   useEffect(() => {
     try {
@@ -93,13 +102,14 @@ export default function Checkout() {
     setReportMsg(null);
     if (billPrev) URL.revokeObjectURL(billPrev);
     if (!f) { setBill(null); setBillPrev(null); return; }
-    if (!/^image\//.test(f.type)) { setReportMsg({ ok: false, text: 'Hãy chọn file ảnh (JPG, PNG, WebP).' }); return; }
+    // một số máy Android không báo loại file (type rỗng) nên chỉ chặn khi chắc chắn không phải ảnh
+    if (f.type && !/^image\//.test(f.type)) { setReportMsg({ ok: false, text: 'Hãy chọn file ảnh (JPG, PNG, WebP).' }); return; }
     try {
       const small = await compressBill(f);
       setBill(small);
       setBillPrev(URL.createObjectURL(small));
     } catch {
-      setReportMsg({ ok: false, text: 'Không đọc được ảnh này, bạn thử ảnh khác nhé.' });
+      setReportMsg({ ok: false, text: 'Không đọc được ảnh này. Bạn thử chụp màn hình bill (screenshot) rồi chọn ảnh đó nhé.' });
     }
   }
 
@@ -107,19 +117,23 @@ export default function Checkout() {
   async function reportPaid() {
     if (!snap) return;
     if (!bill) { setReportMsg({ ok: false, text: 'Bạn cần chọn ảnh bill trước khi gửi.' }); return; }
-    // Mở sẵn một tab trống ngay lúc bấm (để trình duyệt không chặn pop-up), gửi bill xong thì chuyển nó sang Messenger của page
-    const win = window.open('', '_blank');
     setSending(true);
     setReportMsg(null);
     try {
       // Đơn chỉ được ghi vào hệ thống ngay lúc gửi bill (chưa gửi bill thì không có đơn, giỏ hàng cũng giữ nguyên)
-      if (!(await saveOrder(snap))) throw new Error('Chưa ghi được đơn, bạn kiểm tra mạng rồi bấm gửi lại nhé.');
+      const saveErr = await saveOrder(snap);
+      if (saveErr) throw new Error(`Chưa ghi được đơn: ${saveErr}. Bạn kiểm tra mạng rồi bấm gửi lại nhé.`);
       const fd = new FormData();
       fd.append('code', snap.code);
       if (bill) fd.append('file', bill);
-      const res = await fetch('/api/orders/report', { method: 'POST', body: fd });
+      let res: Response;
+      try {
+        res = await fetch('/api/orders/report', { method: 'POST', body: fd });
+      } catch {
+        throw new Error('Mạng bị ngắt nên chưa gửi được. Bạn kiểm tra wifi/4G rồi bấm gửi lại nhé.');
+      }
       const j = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(j?.error || 'Gửi không được, bạn thử lại nhé.');
+      if (!res.ok) throw new Error(j?.error || (res.status === 413 ? 'Ảnh quá nặng, bạn chọn ảnh khác nhẹ hơn nhé.' : 'Gửi không được (mã ' + res.status + '), bạn thử lại nhé.'));
       const next = { ...snap, reported: true };
       setSnap(next);
       try {
@@ -131,17 +145,19 @@ export default function Checkout() {
       setBillPrev(null);
       // Tự mở tin nhắn tới page với nội dung đặt hàng soạn sẵn
       const c = CONTACTS.find((x) => !/zalo/i.test(x.label + x.url));
-      if (c && win) {
+      // Không mở sẵn tab trống nữa (Cốc Cốc hiện nó thành cửa sổ trắng). Mở tin nhắn sau khi gửi xong; bị chặn thì hiện nút cho khách bấm.
+      let opened = false;
+      if (c) {
         navigator.clipboard?.writeText(orderMsg(next)).catch(() => {});
-        win.location.href = contactLink(c.url, orderMsg(next));
+        try { opened = !!window.open(contactLink(c.url, orderMsg(next)), '_blank'); } catch { opened = false; }
+      }
+      if (c && opened) {
         setReportMsg({ ok: true, text: 'Đã gửi bill. Đang mở tin nhắn cho shop, bạn chỉ cần bấm gửi nhé!' });
       } else {
-        win?.close();
         setReportMsg({ ok: true, text: 'Đã gửi bill cho shop. Cảm ơn bạn!' });
         setPopupBlocked(true);
       }
     } catch (e) {
-      win?.close();
       setReportMsg({ ok: false, text: (e as Error).message });
     } finally {
       setSending(false);
@@ -270,6 +286,24 @@ export default function Checkout() {
                   )
                 ) : (
                   <>
+                    {inApp && (
+                      <div className="pay-inapp">
+                        <b>⚠ Bạn đang mở trong {inApp}.</b> Trình duyệt này hay lỗi khi chọn ảnh và gửi bill.
+                        <br />Cách chắc nhất: mở trang này bằng <b>Chrome / Safari</b> rồi gửi bill (đơn không mất).
+                        <div className="pay-inapp-btns">
+                          {chromeIntent(window.location.href) && (
+                            <a href={chromeIntent(window.location.href)!}>Mở bằng Chrome</a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => { navigator.clipboard?.writeText(window.location.href).then(() => setLinkCopied(true)).catch(() => {}); }}
+                          >
+                            {linkCopied ? '✓ Đã sao chép link' : 'Sao chép link'}
+                          </button>
+                        </div>
+                        <small>Hoặc bấm dấu <b>⋯</b> (góc trên/dưới màn hình) rồi chọn <b>Mở bằng trình duyệt</b>.</small>
+                      </div>
+                    )}
                     <label className="pay-file">
                       <input type="file" accept="image/*" onChange={(e) => pickBill(e.target.files?.[0] || null)} />
                       <span>{bill ? 'Chọn ảnh khác' : '📎 Chọn ảnh bill (bắt buộc)'}</span>
@@ -278,12 +312,13 @@ export default function Checkout() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img className="pay-billimg" src={billPrev} alt="Ảnh bill" />
                     )}
+                    {reportMsg && !reportMsg.ok && <p ref={msgRef} className="pay-err">⚠ {reportMsg.text}</p>}
                     <button type="button" className="pay-btn" disabled={sending || !bill} onClick={reportPaid}>
                       {sending ? 'Đang gửi...' : 'Gửi bill'}
                     </button>
                   </>
                 )}
-                {reportMsg && <p className={reportMsg.ok ? 'pay-ok' : 'pay-err'}>{reportMsg.text}</p>}
+                {reportMsg?.ok && <p ref={msgRef} className="pay-ok">{reportMsg.text}</p>}
               </div>
               {snap.reported && (() => {
                 const c = CONTACTS.find((x) => !/zalo/i.test(x.label + x.url));
