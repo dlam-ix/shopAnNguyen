@@ -2,6 +2,8 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import AccountMenu from '@/components/AccountMenu';
 import FxToggle from '@/components/FxToggle';
+import HeartIcon from '@/components/HeartIcon';
+import { useWishlist } from '@/lib/useWishlist';
 import ThemeToggle from '@/components/ThemeToggle';
 import { getSupabase } from '@/lib/supabase';
 import { fmtTime, money, norm, tagStyle } from '@/lib/format';
@@ -62,6 +64,8 @@ type CardProps = {
   onAdd: (p: ShopProduct) => void;
   onTag: (t: string) => void;
   groupOf: Record<string, string>;
+  wished: boolean;
+  onWish: (id: string) => void;
 };
 
 const TAG_RANK = ['Hãng', 'Dòng sản phẩm', 'Series'];
@@ -75,7 +79,7 @@ function sortTags(tags: string[], groupOf: Record<string, string>) {
   return [...tags].sort((a, b) => rank(a) - rank(b));
 }
 
-const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpen, onAdd, onTag, groupOf }: CardProps) {
+const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpen, onAdd, onTag, groupOf, wished, onWish }: CardProps) {
   const dir = priceDir(p);
   return (
     <article className="gh-card">
@@ -90,12 +94,24 @@ const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpe
           <button type="button" className="gh-imgbtn" onClick={() => onOpen(p)}>Chưa có hình ảnh</button>
         )}
       </div>
-      <div className="gh-pricebox">
-        {dir && <div className="gh-old">{money(p.old_price as number)}</div>}
-        <div className="gh-price">
-          {money(unit(p))}
-          {dir && <span className={`gh-dir ${dir}`}>{dir === 'up' ? 'tăng' : 'giảm'}</span>}
+      <div className="gh-pricerow">
+        <div className="gh-pricebox">
+          {dir && <div className="gh-old">{money(p.old_price as number)}</div>}
+          <div className="gh-price">
+            {money(unit(p))}
+            {dir && <span className={`gh-dir ${dir}`}>{dir === 'up' ? 'tăng' : 'giảm'}</span>}
+          </div>
         </div>
+        <button
+          type="button"
+          className={`gh-heart ${wished ? 'on' : ''}`}
+          onClick={() => onWish(p.id)}
+          aria-pressed={wished}
+          aria-label={wished ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}
+          title={wished ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích (để dành mua sau)'}
+        >
+          <HeartIcon filled={wished} size={22} />
+        </button>
       </div>
       <h3
         className="gh-name"
@@ -157,6 +173,7 @@ export default function Shop({
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [detail, setDetail] = useState<ShopProduct | null>(null);
+  const wish = useWishlist();
   // Mô tả không tải sẵn ở danh sách: lấy riêng khi khách mở chi tiết sản phẩm
   const [descs, setDescs] = useState<Record<string, string | null>>({});
   useEffect(() => {
@@ -576,6 +593,10 @@ export default function Shop({
           <div className="gh-right">
             <ThemeToggle />
             <FxToggle />
+            <a className="gh-heartbtn" href="/wishlist" aria-label={`Wishlist (${wish.ids.length})`} title="Wishlist">
+              <HeartIcon filled={wish.ids.length > 0} size={22} />
+              {wish.ids.length > 0 && <span className="badge">{wish.ids.length}</span>}
+            </a>
             <AccountMenu />
             <button className="gh-cartbtn" aria-label={count > 0 ? `Giỏ hàng (${count} món)` : 'Giỏ hàng'} onClick={() => setCartOpen(true)}>
               <CartIcon />
@@ -783,6 +804,8 @@ export default function Shop({
               onAdd={addToCart}
               onTag={toggleTag}
               groupOf={groupOf}
+              wished={wish.has.has(p.id)}
+              onWish={wish.toggle}
             />
           ))}
         </section>
@@ -867,14 +890,26 @@ export default function Shop({
             </div>
             <div className="gh-detail-info">
               <h2>{detail.name}</h2>
-              <div className="gh-pricebox gh-detail-price">
-                {priceDir(detail) && <div className="gh-old">{money(detail.old_price as number)}</div>}
-                <div className="gh-price">
-                  {money(unit(detail))}
-                  {priceDir(detail) && (
-                    <span className={`gh-dir ${priceDir(detail)}`}>{priceDir(detail) === 'up' ? 'tăng' : 'giảm'}</span>
-                  )}
+              <div className="gh-pricerow gh-pricerow-d">
+                <div className="gh-pricebox gh-detail-price">
+                  {priceDir(detail) && <div className="gh-old">{money(detail.old_price as number)}</div>}
+                  <div className="gh-price">
+                    {money(unit(detail))}
+                    {priceDir(detail) && (
+                      <span className={`gh-dir ${priceDir(detail)}`}>{priceDir(detail) === 'up' ? 'tăng' : 'giảm'}</span>
+                    )}
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  className={`gh-heart ${wish.has.has(detail.id) ? 'on' : ''}`}
+                  onClick={() => wish.toggle(detail.id)}
+                  aria-pressed={wish.has.has(detail.id)}
+                  aria-label={wish.has.has(detail.id) ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}
+                  title={wish.has.has(detail.id) ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích (để dành mua sau)'}
+                >
+                  <HeartIcon filled={wish.has.has(detail.id)} size={26} />
+                </button>
               </div>
               {detail.tags.length > 0 && (
                 <div className="gh-tags">

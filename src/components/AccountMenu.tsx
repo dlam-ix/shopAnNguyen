@@ -58,6 +58,8 @@ export default function AccountMenu() {
           {loggedIn ? (
             <>
               <div className="acc-name" title={p.email || ''}>{shown}</div>
+              <a role="menuitem" href="/profile">Đơn hàng của tôi</a>
+              <a role="menuitem" href="/wishlist">Wishlist</a>
               {p.role === 'admin' && <a role="menuitem" href="/admin">Quản trị</a>}
               <button type="button" role="menuitem" onClick={signOut}>Đăng xuất</button>
             </>

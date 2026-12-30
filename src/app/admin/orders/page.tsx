@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { money } from '@/lib/format';
 import { deleteImage } from '@/lib/imageApi';
+import AdminAddOrder from '@/components/AdminAddOrder';
 
 type Item = { name: string; price: number; qty: number; image?: string; slug?: string };
 type Cand = { image_url: string | null; slug: string; price: number };
@@ -205,6 +206,7 @@ export default function Orders() {
 
       <div className="ad-bar">
         <input className="ad-input grow" placeholder="Tìm theo mã đơn, tên khách, email, sản phẩm..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        <AdminAddOrder onDone={(text) => { setMsg({ type: 'ok', text }); setFilter('all'); load(); }} />
         <button type="button" className="btn secondary" onClick={load}>Tải lại</button>
         <button type="button" className="btn secondary" onClick={removeBillsDone} title="Xóa ảnh bill của các đơn Hoàn tất / Đã hủy">Xóa bill đơn đã xong</button>
         <button type="button" className="btn secondary" onClick={cleanStale} title="Xóa đơn chưa báo ck quá 3 ngày">Dọn đơn ảo</button>

@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
+import { cleanFb } from '@/lib/facebook';
 
 // Dịch các lỗi hay gặp sang tiếng Việt cho dễ hiểu
 function viText(m?: string) {
@@ -11,22 +12,6 @@ function viText(m?: string) {
   if (/rate limit|too many/i.test(t)) return 'Thử quá nhiều lần, hãy đợi vài phút rồi thử lại.';
   if (/confirm/i.test(t)) return 'Tài khoản chưa xác nhận email.';
   return t || 'Có lỗi xảy ra';
-}
-
-// Chuẩn hóa link Facebook khách nhập; trả về null nếu không phải link Facebook/Messenger
-function cleanFb(raw: string): string | null {
-  let v = raw.trim();
-  if (!v) return null;
-  if (!/^https?:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
-  try {
-    const u = new URL(v);
-    const h = u.hostname.toLowerCase().replace(/^(www\.|m\.|mbasic\.|web\.)/, '');
-    if (!['facebook.com', 'fb.com', 'fb.me', 'messenger.com', 'm.me'].includes(h)) return null;
-    if (u.pathname.length <= 1 && !u.search) return null; // chỉ có tên miền, chưa có trang cá nhân
-    return u.toString().slice(0, 300);
-  } catch {
-    return null;
-  }
 }
 
 export default function Account() {
