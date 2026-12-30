@@ -39,6 +39,7 @@ const PRIO_COLORS: Record<string, [string, string]> = {
   mg: ['#22c55e', '#14b8a6'],
   pg: ['#a855f7', '#ec4899'],
   rd: ['#ef4444', '#d946ef'],
+  'rd/mrd': ['#ef4444', '#d946ef'],
   mb: ['#67e8f9', '#64748b'],
 };
 // Ảnh logo của 4 dòng ưu tiên (đặt trong public/grades/)
@@ -48,6 +49,7 @@ const GRADE_IMG: Record<string, string> = {
   mg: '/grades/mg.webp',
   pg: '/grades/pg.webp',
   rd: '/grades/rd.webp',
+  'rd/mrd': '/grades/rd.webp',
   mb: '/grades/mb.webp',
 };
 const unit = (p: ShopProduct) => p.price;
@@ -363,7 +365,8 @@ export default function Shop({
     const byNorm = new Map(allTags.map((t) => [norm(t), t]));
     const out: string[] = [];
     for (const w of PRIORITY_TAGS) {
-      const t = byNorm.get(norm(w));
+      // tag RD đã gộp với MRD thành "RD/MRD" vẫn tính là RD
+      const t = byNorm.get(norm(w)) || (norm(w) === 'rd' ? byNorm.get('rd/mrd') : undefined);
       if (t && !out.includes(t)) out.push(t);
     }
     return out;
