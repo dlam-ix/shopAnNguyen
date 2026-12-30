@@ -41,6 +41,19 @@ const fetchPage = unstable_cache(
   { revalidate: 60, tags: ['shop'] },
 );
 
+// Số khách thả tim mỗi sản phẩm (view wishlist_counts). Chưa chạy wishlist-count.sql thì trả về rỗng, không báo lỗi.
+const fetchWishCounts = unstable_cache(
+  async () => {
+    const r: any = await getSupabase().from('wishlist_counts').select('product_id,n').limit(5000);
+    if (r.error) throw new Error(r.error.message);
+    const m: Record<string, number> = {};
+    for (const x of r.data || []) m[x.product_id] = Number(x.n) || 0;
+    return m;
+  },
+  ['shop-wish-counts'],
+  { revalidate: 60, tags: ['shop'] },
+);
+
 const fetchTags = unstable_cache(
   async () => {
     let tr: any = await getSupabase().from('tags').select('name,group_name').order('name');
@@ -138,5 +151,8 @@ async function ShopData({ searchParams }: { searchParams: SearchParams }) {
   const codes = tagList.filter((t) => t.group === PRODUCT_GROUP).map((t) => t.name);
   if (codes.length) products = products.map((p) => ({ ...p, name: fixName(p.name, codes) }));
 
-  return <Shop products={products} failed={failed} tagList={tagList} initial={initial} />;
+  let wishCounts: Record<string, number> = {};
+  try { wishCounts = await fetchWishCounts(); } catch { /* chưa có bảng/view thì bỏ qua */ }
+
+  return <Shop products={products} failed={failed} tagList={tagList} initial={initial} wishCounts={wishCounts} />;
 }

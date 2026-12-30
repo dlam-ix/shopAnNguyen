@@ -147,16 +147,16 @@ html:not([data-theme='dark']) .gh-tagp.on{background:hsl(var(--g) 70% 42%)!impor
 .gh-pricerow{position:relative;width:100%}
 .gh-pricerow-d{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .gh-pricerow-d .gh-pricebox{margin:0}
-.gh-heart{position:absolute;right:0;top:50%;transform:translateY(-50%);width:36px;height:36px;aspect-ratio:1/1;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:#fff;cursor:pointer;transition:transform .15s,color .15s;-webkit-tap-highlight-color:transparent}
-.gh-pricerow-d .gh-heart{position:static;transform:none;flex-shrink:0}
+.gh-heartbox{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:1px}
+.gh-pricerow-d .gh-heartbox{position:static;transform:none;flex-shrink:0}
+.gh-wcount{min-width:16px;text-align:right;font:700 15px/1 var(--font-head);letter-spacing:.3px;color:#fff;opacity:.9}
+html:not([data-theme='dark']) .gh-wcount{color:#667085}
+.gh-heart{width:34px;height:34px;aspect-ratio:1/1;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:#fff;cursor:pointer;transition:transform .15s,color .15s;-webkit-tap-highlight-color:transparent}
 .gh-heart svg{display:block;width:auto;height:auto;flex:none}
 html:not([data-theme='dark']) .gh-heart{color:#98a2b3}
-.gh-heart:hover{transform:translateY(-50%) scale(1.15)}
-.gh-pricerow-d .gh-heart:hover{transform:scale(1.15)}
+.gh-heart:hover{transform:scale(1.15)}
 .gh-heart.on,html:not([data-theme='dark']) .gh-heart.on{color:#ff3b5c;animation:ghHeartPop .3s ease}
-@keyframes ghHeartPop{0%{transform:translateY(-50%) scale(.7)}60%{transform:translateY(-50%) scale(1.3)}100%{transform:translateY(-50%) scale(1)}}
-.gh-pricerow-d .gh-heart.on{animation-name:ghHeartPopD}
-@keyframes ghHeartPopD{0%{transform:scale(.7)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes ghHeartPop{0%{transform:scale(.7)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
 .gh-heartbtn{position:relative;display:inline-grid;place-items:center;width:42px;height:42px;border-radius:8px;border:1px solid rgba(128,128,128,.35);background:transparent;color:#ff4d6d;text-decoration:none;flex-shrink:0}
 .gh-heartbtn:hover{background:rgba(255,77,109,.12)}
 .gh-heartbtn .badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#ff3b5c;color:#fff;font:700 11px/18px var(--font-head);text-align:center}

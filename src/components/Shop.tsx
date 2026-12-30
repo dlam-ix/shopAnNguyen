@@ -65,6 +65,7 @@ type CardProps = {
   onTag: (t: string) => void;
   groupOf: Record<string, string>;
   wished: boolean;
+  wishN: number;
   onWish: (id: string) => void;
 };
 
@@ -79,7 +80,7 @@ function sortTags(tags: string[], groupOf: Record<string, string>) {
   return [...tags].sort((a, b) => rank(a) - rank(b));
 }
 
-const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpen, onAdd, onTag, groupOf, wished, onWish }: CardProps) {
+const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpen, onAdd, onTag, groupOf, wished, wishN, onWish }: CardProps) {
   const dir = priceDir(p);
   return (
     <article className="gh-card">
@@ -102,16 +103,19 @@ const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpe
             {dir && <span className={`gh-dir ${dir}`}>{dir === 'up' ? 'tăng' : 'giảm'}</span>}
           </div>
         </div>
-        <button
-          type="button"
-          className={`gh-heart ${wished ? 'on' : ''}`}
-          onClick={() => onWish(p.id)}
-          aria-pressed={wished}
-          aria-label={wished ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}
-          title={wished ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích (để dành mua sau)'}
-        >
-          <HeartIcon filled={wished} size={22} />
-        </button>
+        <div className="gh-heartbox">
+          {wishN > 0 && <span className="gh-wcount" title={`${wishN} người đã thả tim`}>{wishN}</span>}
+          <button
+            type="button"
+            className={`gh-heart ${wished ? 'on' : ''}`}
+            onClick={() => onWish(p.id)}
+            aria-pressed={wished}
+            aria-label={wished ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}
+            title={wished ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích (để dành mua sau)'}
+          >
+            <HeartIcon filled={wished} size={22} />
+          </button>
+        </div>
       </div>
       <h3
         className="gh-name"
@@ -161,7 +165,9 @@ export default function Shop({
   failed,
   tagList,
   initial,
+  wishCounts = {},
 }: {
+  wishCounts?: Record<string, number>;
   products: ShopProduct[];
   failed: boolean;
   tagList: { name: string; group: string | null }[];
@@ -174,6 +180,13 @@ export default function Shop({
   const [cartOpen, setCartOpen] = useState(false);
   const [detail, setDetail] = useState<ShopProduct | null>(null);
   const wish = useWishlist();
+  // Số tim hiển thị = số từ server (lưu tạm tối đa 1 phút) + thay đổi của chính khách trong phiên này
+  const [wishDelta, setWishDelta] = useState<Record<string, number>>({});
+  const wishN = (id: string) => Math.max(0, (wishCounts[id] || 0) + (wishDelta[id] || 0));
+  const toggleWish = (id: string) => {
+    if (wish.loggedIn) setWishDelta((d) => ({ ...d, [id]: (d[id] || 0) + (wish.has.has(id) ? -1 : 1) }));
+    wish.toggle(id);
+  };
   // Mô tả không tải sẵn ở danh sách: lấy riêng khi khách mở chi tiết sản phẩm
   const [descs, setDescs] = useState<Record<string, string | null>>({});
   useEffect(() => {
@@ -805,7 +818,8 @@ export default function Shop({
               onTag={toggleTag}
               groupOf={groupOf}
               wished={wish.has.has(p.id)}
-              onWish={wish.toggle}
+              wishN={wishN(p.id)}
+              onWish={toggleWish}
             />
           ))}
         </section>
@@ -900,16 +914,19 @@ export default function Shop({
                     )}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className={`gh-heart ${wish.has.has(detail.id) ? 'on' : ''}`}
-                  onClick={() => wish.toggle(detail.id)}
-                  aria-pressed={wish.has.has(detail.id)}
-                  aria-label={wish.has.has(detail.id) ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}
-                  title={wish.has.has(detail.id) ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích (để dành mua sau)'}
-                >
-                  <HeartIcon filled={wish.has.has(detail.id)} size={26} />
-                </button>
+                <div className="gh-heartbox">
+                  {wishN(detail.id) > 0 && <span className="gh-wcount" title={`${wishN(detail.id)} người đã thả tim`}>{wishN(detail.id)}</span>}
+                  <button
+                    type="button"
+                    className={`gh-heart ${wish.has.has(detail.id) ? 'on' : ''}`}
+                    onClick={() => toggleWish(detail.id)}
+                    aria-pressed={wish.has.has(detail.id)}
+                    aria-label={wish.has.has(detail.id) ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}
+                    title={wish.has.has(detail.id) ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích (để dành mua sau)'}
+                  >
+                    <HeartIcon filled={wish.has.has(detail.id)} size={26} />
+                  </button>
+                </div>
               </div>
               {detail.tags.length > 0 && (
                 <div className="gh-tags">
