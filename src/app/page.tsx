@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { unstable_cache } from 'next/cache';
+import { createClient } from '@supabase/supabase-js';
 import { getSupabase } from '@/lib/supabase';
 import Shop, { type ShopProduct } from '@/components/Shop';
 import ShopSkeleton from '@/components/ShopSkeleton';
@@ -51,6 +52,28 @@ const fetchWishCounts = unstable_cache(
     return m;
   },
   ['shop-wish-counts'],
+  { revalidate: 60, tags: ['shop'] },
+);
+
+// Số người đã mua thật mỗi mẫu (đơn shop đã xác nhận cọc / hoàn tất), tính theo slug trong đơn.
+// Mỗi đơn chỉ tính 1 lần cho mỗi mẫu. Đơn cũ chưa lưu slug thì bỏ qua. Chỉ đọc ở server, không lộ thông tin khách.
+const fetchBuyCounts = unstable_cache(
+  async () => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !service) throw new Error('no service key');
+    const admin = createClient(url, service, { auth: { persistSession: false } });
+    const r: any = await admin.from('orders').select('items').in('status', ['deposited', 'paid', 'done']).limit(5000);
+    if (r.error) throw new Error(r.error.message);
+    const m: Record<string, number> = {};
+    for (const o of r.data || []) {
+      const seen = new Set<string>();
+      for (const i of Array.isArray(o.items) ? o.items : []) if (i?.slug) seen.add(String(i.slug));
+      for (const slug of seen) m[slug] = (m[slug] || 0) + 1;
+    }
+    return m;
+  },
+  ['shop-buy-counts'],
   { revalidate: 60, tags: ['shop'] },
 );
 
@@ -153,6 +176,12 @@ async function ShopData({ searchParams }: { searchParams: SearchParams }) {
 
   let wishCounts: Record<string, number> = {};
   try { wishCounts = await fetchWishCounts(); } catch { /* chưa có bảng/view thì bỏ qua */ }
+
+  // Số hiển thị cạnh tim = số người thả tim + số người đã mua thật
+  try {
+    const buys = await fetchBuyCounts();
+    for (const p of products) if (buys[p.slug]) wishCounts[p.id] = (wishCounts[p.id] || 0) + buys[p.slug];
+  } catch { /* không đọc được đơn thì chỉ hiện số tim */ }
 
   return <Shop products={products} failed={failed} tagList={tagList} initial={initial} wishCounts={wishCounts} />;
 }

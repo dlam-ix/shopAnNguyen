@@ -106,7 +106,7 @@ const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpe
           </div>
         </div>
         <div className="gh-heartbox">
-          {wishN > 0 && <span className="gh-wcount" title={`${wishN} người đã thả tim`}>{wishN}</span>}
+          {wishN > 0 && <span className="gh-wcount">{wishN}</span>}
           <button
             type="button"
             className={`gh-heart ${wished ? 'on' : ''}`}
@@ -918,7 +918,7 @@ export default function Shop({
                   </div>
                 </div>
                 <div className="gh-heartbox">
-                  {wishN(detail.id) > 0 && <span className="gh-wcount" title={`${wishN(detail.id)} người đã thả tim`}>{wishN(detail.id)}</span>}
+                  {wishN(detail.id) > 0 && <span className="gh-wcount">{wishN(detail.id)}</span>}
                   <button
                     type="button"
                     className={`gh-heart ${wish.has.has(detail.id) ? 'on' : ''}`}
