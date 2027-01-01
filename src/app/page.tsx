@@ -21,7 +21,7 @@ const countActive = unstable_cache(
     return r.count as number;
   },
   ['shop-count'],
-  { revalidate: 60, tags: ['shop'] },
+  { revalidate: 600, tags: ['shop'] },
 );
 
 // Không tải mô tả ở danh sách (mô tả chỉ tải khi khách mở chi tiết sản phẩm)
@@ -39,7 +39,7 @@ const fetchPage = unstable_cache(
     return (r.data || []) as any[];
   },
   ['shop-page'],
-  { revalidate: 60, tags: ['shop'] },
+  { revalidate: 600, tags: ['shop'] },
 );
 
 // Số khách thả tim mỗi sản phẩm (view wishlist_counts). Chưa chạy wishlist-count.sql thì trả về rỗng, không báo lỗi.
@@ -52,7 +52,7 @@ const fetchWishCounts = unstable_cache(
     return m;
   },
   ['shop-wish-counts'],
-  { revalidate: 60, tags: ['shop'] },
+  { revalidate: 600, tags: ['shop'] },
 );
 
 // Số người đã mua thật mỗi mẫu (đơn shop đã xác nhận cọc / hoàn tất), tính theo slug trong đơn.
@@ -74,7 +74,7 @@ const fetchBuyCounts = unstable_cache(
     return m;
   },
   ['shop-buy-counts'],
-  { revalidate: 60, tags: ['shop'] },
+  { revalidate: 600, tags: ['shop'] },
 );
 
 const fetchTags = unstable_cache(
@@ -85,7 +85,7 @@ const fetchTags = unstable_cache(
     return (tr.data || []) as any[];
   },
   ['shop-tags'],
-  { revalidate: 60, tags: ['shop'] },
+  { revalidate: 600, tags: ['shop'] },
 );
 
 // Tải TẤT CẢ các trang 1000 dòng SONG SONG

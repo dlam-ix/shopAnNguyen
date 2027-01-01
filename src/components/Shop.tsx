@@ -143,7 +143,6 @@ const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpe
     <motion.article
       className="gh-card"
       data-pid={p.id}
-      layout="position"
       style={{ rotateX: srx, rotateY: sry, transformPerspective: 800 }}
       onPointerMove={tilt}
       onPointerLeave={untilt}

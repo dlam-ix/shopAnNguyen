@@ -4,6 +4,7 @@ import { getSupabase } from '@/lib/supabase';
 import { money } from '@/lib/format';
 import { deleteImage } from '@/lib/imageApi';
 import AdminAddOrder from '@/components/AdminAddOrder';
+import { revalidateShop } from '@/lib/revalidateShop';
 
 type Item = { name: string; price: number; qty: number; image?: string; slug?: string };
 type Cand = { image_url: string | null; slug: string; price: number };
@@ -141,6 +142,7 @@ export default function Orders() {
     const { error } = await s.from('orders').update({ status, updated_at: new Date().toISOString() }).eq('id', o.id);
     if (error) return setMsg({ type: 'error', text: error.message });
     setItems((l) => l.map((x) => (x.id === o.id ? { ...x, status } : x)));
+    void revalidateShop(); // số "đã mua" cạnh trái tim cập nhật ngay
   }
 
   async function saveNote(o: Order, note: string) {

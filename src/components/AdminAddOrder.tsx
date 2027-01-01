@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { money } from '@/lib/format';
 import { cleanFb } from '@/lib/facebook';
+import { revalidateShop } from '@/lib/revalidateShop';
 import { newOrderCode, type Plan } from '@/lib/payment';
 
 type Line = { name: string; price: number; qty: number; image: string; slug: string };
@@ -116,6 +117,7 @@ export default function AdminAddOrder({ onDone }: { onDone: (text: string) => vo
       if (!saved) throw new Error('Không tạo được mã đơn, thử lại nhé.');
       reset();
       setOpen(false);
+      void revalidateShop();
       onDone(`Đã thêm đơn ${saved}.`);
     } catch (e: any) {
       setErr(e?.message || 'Không lưu được đơn.');

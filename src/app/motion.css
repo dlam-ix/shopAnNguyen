@@ -170,6 +170,13 @@ html[data-scrolled] .gh-top{box-shadow:0 1px 0 var(--line),0 8px 24px rgba(0,0,0
 .gh-card.sale{animation:mGlow 2.6s ease-in-out infinite}
 @keyframes mGlow{0%,100%{box-shadow:0 0 0 1px #fb923c,0 6px 18px rgba(251,146,60,.3)}50%{box-shadow:0 0 0 1px #fb923c,0 6px 30px rgba(251,146,60,.6)}}
 
+/* điện thoại / màn cảm ứng: tắt các hiệu ứng chạy liên tục hoặc lặp lại nhiều lần để máy đỡ lag */
+@media (hover:none),(max-width:700px){
+  .gh-ribbon,.gh-card.sale,.pay-amount strong,.pay-next::before{animation:none!important}
+  .gh-img img,.gh-detail-img img{animation:none}
+  html[data-theme='dark'] .gh-top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+
 @media (prefers-reduced-motion:reduce){
   .gh-img img,.gh-detail-img img,.gh-ribbon,.gh-heart.on::after,.gh-menu-body>section,.gh-hero,.pay-card,.pay-qrbox,.pay-ok,.pay-err,.pay-amount strong,.pf-hero,.pf-stats>*,.pf-order,.wl-card,.page-in,.gh-card.sale,.gh-pill.on,.gh-pill.on .gh-pill-ok,.gh-prio-btn.on .gh-prio-ok,.gh-detail-info>*,.gh-hp-items>*,.pay-next::before,.pay-opt.on .pay-opt-dot::after{animation:none!important}
   .gh-pill,.gh-tagp,.gh-prio-btn,.gh-hp,.wl-x,.cartitem button{transition:none}

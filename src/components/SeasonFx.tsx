@@ -56,9 +56,10 @@ export default function SeasonFx() {
     const kind: Kind = forced === 'snow' || forced === 'sakura' || forced === 'firefly' || forced === 'leaf' ? forced : seasonOf();
 
     let w = 0, h = 0, raf = 0, last = 0;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const small = window.innerWidth < 700;
-    const count = (kind === 'firefly' ? 26 : 44) * (small ? 0.55 : 1);
+    // điện thoại: vẽ độ phân giải thường, ít hạt hơn và 30 khung hình/giây cho nhẹ máy
+    const dpr = small ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const count = (kind === 'firefly' ? 26 : 44) * (small ? 0.4 : 1);
 
     const resize = () => {
       w = window.innerWidth; h = window.innerHeight;
@@ -114,6 +115,7 @@ export default function SeasonFx() {
 
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
+      if (small && last && now - last < 30) return;
       const dt = Math.min((now - (last || now)) / 1000, 0.05);
       last = now;
       const t = now / 1000;
