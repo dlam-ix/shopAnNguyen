@@ -595,6 +595,18 @@ export default function Shop({
     (t: string) => setSelTags((old) => (old.includes(t) ? old.filter((x) => x !== t) : [...old, t])),
     [],
   );
+  // Bấm tag trên thẻ sản phẩm khi đang ở dưới trang: trượt mượt lên đầu trang rồi mới lọc (lọc xong trang ngắn lại sẽ bị giật thẳng lên đầu nếu lọc ngay)
+  const tagFromCard = useCallback(
+    (t: string) => {
+      if (window.scrollY > 300 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.setTimeout(() => toggleTag(t), 380);
+      } else {
+        toggleTag(t);
+      }
+    },
+    [toggleTag],
+  );
 
   // ---------- khu nổi bật đầu trang: tag nhiều sản phẩm nhất + mới lên kệ + giảm giá ----------
   const showHero = !hasFilter && curPage === 1 && products.length > 0;
@@ -931,7 +943,7 @@ export default function Shop({
               selTags={selTags}
               onOpen={setDetail}
               onAdd={addToCart}
-              onTag={toggleTag}
+              onTag={tagFromCard}
               groupOf={groupOf}
               wished={wish.has.has(p.id)}
               wishN={wishN(p.id)}
