@@ -574,9 +574,32 @@ export default function Shop({
     const next = Math.min(Math.max(1, n), totalPages);
     if (next === curPage) return;
     window.history.pushState(null, '', window.location.pathname + buildQuery({ ...query, page: next }));
+    scrollAfterPage.current = true;
     setPage(next);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+
+  // Đổi trang: đợi trang mới hiện xong rồi mới cuộn lên đầu (cuộn trước thì điện thoại bị hủy giữa chừng vì trang đổi chiều cao)
+  const scrollAfterPage = useRef(false);
+  useEffect(() => {
+    if (!scrollAfterPage.current) return;
+    scrollAfterPage.current = false;
+    const toTop = () => {
+      window.scrollTo(0, 0);
+      if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    };
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const timers: number[] = [];
+    if (ios) {
+      // Safari trên iPhone hay bỏ qua cuộn mượt khi trang đổi chiều cao: cuộn thẳng lên đầu rồi thử lại vài lần cho chắc
+      const raf = requestAnimationFrame(toTop);
+      for (const ms of [100, 350, 800]) timers.push(window.setTimeout(() => { if (window.scrollY > 2) toTop(); }, ms));
+      return () => { cancelAnimationFrame(raf); timers.forEach(window.clearTimeout); };
+    }
+    timers.push(window.setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 30));
+    // chốt lại nếu chưa cuộn tới đầu (cuộn bị ngắt)
+    timers.push(window.setTimeout(() => { if (window.scrollY > 2) toTop(); }, 900));
+    return () => timers.forEach(window.clearTimeout);
+  }, [curPage]);
 
   // Số sản phẩm còn lại nếu bấm thêm từng tag (0 thì làm mờ)
   const tagCounts = useMemo(() => {
