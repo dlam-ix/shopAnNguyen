@@ -116,7 +116,7 @@ export default function CheckoutChoose() {
               </button>
             ))}
             <button type="button" className="pay-btn pay-next" onClick={next}>
-              Tiếp tục: Quét mã QR ({money(amountFor(plan, snap.total))})
+              Tiếp tục
             </button>
           </div>
 

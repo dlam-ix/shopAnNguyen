@@ -1,0 +1,163 @@
+/* Hiệu ứng chuyển động cho web khách.
+   - Phần lớn chuyển động phức tạp (giỏ hàng, cửa sổ chi tiết, menu, thẻ sản phẩm, số tiền, thanh cuộn) do thư viện Motion làm trong code.
+   - File này giữ các hiệu ứng nhẹ bằng CSS (hover, bấm, nhịp nhẹ, hiện dần từng mục, chuyển trang).
+   - Máy bật "giảm chuyển động" thì tắt hết. */
+
+/* Motion đã lo phần trượt/mờ của các khung này, tắt hiệu ứng CSS cũ để không đá nhau */
+.gh-menu,.gh-menu-overlay,.overlay,.drawer,.gh-lightbox,.gh-detail,.gh-toast{animation:none!important}
+
+/* --- chuyển trang: hiện dần (chỉ đổi độ mờ, không làm lệch các thành phần fixed) --- */
+.page-in{animation:mPage .35s ease-out}
+
+/* --- thẻ sản phẩm --- */
+.gh-img img{transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.gh-card{transition:box-shadow .25s,border-color .25s}
+@media (hover:hover){
+  .gh-card:not(.sale):hover{box-shadow:0 12px 26px rgba(0,0,0,.22)}
+  .gh-card:hover .gh-img img{transform:scale(1.07)}
+}
+
+/* --- nút bấm: nhún nhẹ khi nhấn --- */
+.gh-add,.gh-heartbtn,.gh-cartbtn,.btn,.pay-btn{transition:transform .12s ease,background-color .2s,box-shadow .2s}
+.gh-add:active:not(:disabled),.gh-heartbtn:active,.gh-cartbtn:active,.btn:active,.pay-btn:active:not(:disabled){transform:scale(.95)}
+
+/* --- menu: từng mục hiện lần lượt --- */
+.gh-menu-body>section{animation:mRise .4s cubic-bezier(.2,.8,.2,1) both}
+.gh-menu-body>section:nth-child(2){animation-delay:.06s}
+.gh-menu-body>section:nth-child(3){animation-delay:.12s}
+.gh-menu-body>section:nth-child(n+4){animation-delay:.18s}
+.gh-menu .gh-pill{animation:mRise .35s cubic-bezier(.2,.8,.2,1) both}
+.gh-menu .gh-pill:nth-child(2){animation-delay:.03s}
+.gh-menu .gh-pill:nth-child(3){animation-delay:.06s}
+.gh-menu .gh-pill:nth-child(4){animation-delay:.09s}
+.gh-menu .gh-pill:nth-child(5){animation-delay:.12s}
+.gh-menu .gh-pill:nth-child(6){animation-delay:.15s}
+.gh-menu .gh-pill:nth-child(n+7){animation-delay:.18s}
+
+@keyframes mPage{from{opacity:0}to{opacity:1}}
+@keyframes mRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes mZoom{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes mFade{from{opacity:0}to{opacity:1}}
+
+/* ảnh sản phẩm hiện mượt khi tải xong */
+.gh-img img,.gh-detail-img img{animation:mFade .5s ease-out}
+
+/* nhãn NEW / GIẢM GIÁ nhịp nhẹ */
+.gh-ribbon{animation:mPulse 2.6s ease-in-out infinite;transform-origin:left center}
+@keyframes mPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+
+/* trái tim: vòng sáng lan ra khi thả tim */
+.gh-heart{position:relative}
+.gh-heart.on::after{content:'';position:absolute;inset:4px;border-radius:50%;border:2px solid #ff3b5c;opacity:0;pointer-events:none;animation:mRing .55s ease-out}
+@keyframes mRing{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+
+/* ô tìm kiếm: sáng viền khi bấm vào */
+.gh-searchbox{transition:box-shadow .25s,border-color .25s}
+.gh-searchbox:focus-within{box-shadow:0 0 0 4px rgba(79,124,255,.28)}
+
+/* tag / nút lọc: nhấc lên khi rê chuột */
+.gh-pill,.gh-tagp,.gh-prio-btn{transition:transform .15s ease,background-color .2s,border-color .2s,box-shadow .2s}
+@media (hover:hover){
+  .gh-pill:hover,.gh-tagp:hover{transform:translateY(-2px)}
+  .gh-prio-btn:hover{transform:translateY(-3px) scale(1.02)}
+}
+.gh-prio-btn:active{transform:scale(.96)}
+
+/* khung NEW / GIẢM GIÁ đầu trang */
+.gh-hero{animation:mRise .55s cubic-bezier(.2,.8,.2,1) both}
+.gh-hp{transition:transform .2s ease,box-shadow .2s ease}
+@media (hover:hover){.gh-hp:hover{transform:translateY(-3px)}}
+
+/* phân trang, nút trong giỏ */
+.gh-pager button,.gh-pager a{transition:transform .12s ease,background-color .2s}
+.gh-pager button:active,.gh-pager a:active{transform:scale(.9)}
+.cartitem button{transition:transform .12s ease}
+.cartitem button:active{transform:scale(.88)}
+
+/* trang thanh toán */
+.pay-card{animation:mRise .5s cubic-bezier(.2,.8,.2,1) both}
+.pay-side .pay-card:nth-child(2){animation-delay:.08s}
+.pay-side .pay-card:nth-child(3){animation-delay:.16s}
+.pay-step2{animation-delay:.1s}
+.pay-qrbox{animation:mZoom .55s cubic-bezier(.2,.8,.2,1) .15s both}
+.pay-ok{animation:mZoom .45s cubic-bezier(.2,.8,.2,1) both}
+.pay-err{animation:mShake .4s ease}
+.pay-amount strong{display:inline-block;animation:mPulse 2.8s ease-in-out infinite}
+@keyframes mShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
+/* trang đơn hàng của khách */
+.pf-hero{animation:mRise .5s cubic-bezier(.2,.8,.2,1) both}
+.pf-stats>*{animation:mZoom .45s cubic-bezier(.2,.8,.2,1) both}
+.pf-stats>*:nth-child(2){animation-delay:.06s}
+.pf-stats>*:nth-child(3){animation-delay:.12s}
+.pf-order{animation:mRise .45s cubic-bezier(.2,.8,.2,1) both}
+.pf-list>*:nth-child(2){animation-delay:.05s}
+.pf-list>*:nth-child(3){animation-delay:.1s}
+.pf-list>*:nth-child(4){animation-delay:.15s}
+.pf-list>*:nth-child(n+5){animation-delay:.2s}
+.pf-chip,.pf-btn{transition:transform .12s ease,background-color .2s}
+.pf-chip:active,.pf-btn:active{transform:scale(.95)}
+
+/* trang wishlist */
+.wl-card{animation:mRise .45s cubic-bezier(.2,.8,.2,1) both}
+.wl-grid>*:nth-child(2){animation-delay:.04s}
+.wl-grid>*:nth-child(3){animation-delay:.08s}
+.wl-grid>*:nth-child(4){animation-delay:.12s}
+.wl-grid>*:nth-child(5){animation-delay:.16s}
+.wl-grid>*:nth-child(n+6){animation-delay:.2s}
+.wl-x{transition:transform .2s ease}
+@media (hover:hover){.wl-x:hover{transform:rotate(90deg) scale(1.1)}}
+
+/* cửa sổ chi tiết: các dòng thông tin hiện lần lượt */
+.gh-detail-info>*{animation:mRise .45s cubic-bezier(.2,.8,.2,1) both}
+.gh-detail-info>*:nth-child(1){animation-delay:.08s}
+.gh-detail-info>*:nth-child(2){animation-delay:.13s}
+.gh-detail-info>*:nth-child(3){animation-delay:.18s}
+.gh-detail-info>*:nth-child(4){animation-delay:.23s}
+.gh-detail-info>*:nth-child(5){animation-delay:.28s}
+.gh-detail-info>*:nth-child(n+6){animation-delay:.33s}
+
+/* khung NEW / GIẢM GIÁ: các mẫu nhỏ hiện lần lượt */
+.gh-hp-items>*{animation:mRise .45s cubic-bezier(.2,.8,.2,1) both}
+.gh-hp-items>*:nth-child(2){animation-delay:.05s}
+.gh-hp-items>*:nth-child(3){animation-delay:.1s}
+.gh-hp-items>*:nth-child(4){animation-delay:.15s}
+.gh-hp-items>*:nth-child(n+5){animation-delay:.2s}
+
+/* trang thanh toán: ô chọn cọc nhấc lên, nút Tiếp tục có vệt sáng quét qua */
+.pay-opt{transition:transform .15s ease,border-color .2s,box-shadow .2s}
+@media (hover:hover){.pay-opt:hover{transform:translateY(-2px)}}
+.pay-opt:active{transform:scale(.99)}
+.pay-opt.on .pay-opt-dot::after{animation:mZoom .3s cubic-bezier(.2,.8,.2,1)}
+.pay-next::before{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.35) 50%,transparent 62%);transform:translateX(-130%);animation:mShine 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes mShine{0%{transform:translateX(-130%)}55%,100%{transform:translateX(130%)}}
+
+/* điện thoại: nút lên đầu trang sang trái để không đè nút giỏ hàng nổi */
+@media (max-width:700px){.m-top{right:auto;left:14px;bottom:16px}}
+
+/* mẫu bay vào giỏ hàng (tạo bằng JS) */
+.fly-img{position:fixed;z-index:200;pointer-events:none;object-fit:contain;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);background:#fff}
+
+/* thanh tiến độ cuộn + nút lên đầu trang (chuyển động do Motion lo) */
+.m-progress{position:fixed;left:0;top:0;height:3px;width:100%;z-index:300;transform-origin:left;background:linear-gradient(90deg,#38bdf8,#818cf8,#f472b6);pointer-events:none}
+.m-top{position:fixed;right:16px;bottom:20px;z-index:80;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:linear-gradient(135deg,#4f7cff,#7c5cff);color:#fff;font:700 22px/1 var(--font-head);cursor:pointer;display:grid;place-items:center;box-shadow:0 8px 22px rgba(79,124,255,.45)}
+
+/* gợn sóng khi bấm nút */
+.gh-add,.btn,.pay-btn,.gh-searchbtn,.wl-btn,.pf-btn,.gh-menu-done,.gh-btn{position:relative;overflow:hidden}
+.m-ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.4);transform:scale(0);animation:mRipple .6s ease-out forwards;pointer-events:none}
+@keyframes mRipple{to{transform:scale(1);opacity:0}}
+
+/* thanh đầu trang: đậm bóng hơn khi đã cuộn xuống */
+.gh-top{transition:box-shadow .3s ease,background-color .3s ease}
+html[data-scrolled] .gh-top{box-shadow:0 1px 0 var(--line),0 8px 24px rgba(0,0,0,.22)}
+
+/* thẻ đang giảm giá: viền toả sáng nhịp nhẹ */
+.gh-card.sale{animation:mGlow 2.6s ease-in-out infinite}
+@keyframes mGlow{0%,100%{box-shadow:0 0 0 1px #fb923c,0 6px 18px rgba(251,146,60,.3)}50%{box-shadow:0 0 0 1px #fb923c,0 6px 30px rgba(251,146,60,.6)}}
+
+@media (prefers-reduced-motion:reduce){
+  .gh-img img,.gh-detail-img img,.gh-ribbon,.gh-heart.on::after,.gh-menu .gh-pill,.gh-menu-body>section,.gh-hero,.pay-card,.pay-qrbox,.pay-ok,.pay-err,.pay-amount strong,.pf-hero,.pf-stats>*,.pf-order,.wl-card,.page-in,.gh-card.sale,.gh-detail-info>*,.gh-hp-items>*,.pay-next::before,.pay-opt.on .pay-opt-dot::after{animation:none!important}
+  .gh-pill,.gh-tagp,.gh-prio-btn,.gh-hp,.wl-x,.cartitem button{transition:none}
+  .gh-pill:hover,.gh-tagp:hover,.gh-prio-btn:hover,.gh-hp:hover,.wl-x:hover,.gh-card:hover .gh-img img{transform:none}
+  .m-progress,.m-top,.m-ripple{display:none}
+}

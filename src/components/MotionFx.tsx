@@ -1,0 +1,68 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from 'motion/react';
+
+// Hiệu ứng toàn web khách (không chạy ở /admin): thanh tiến độ cuộn, nút lên đầu trang,
+// gợn sóng khi bấm nút, thanh đầu trang đổi bóng khi cuộn. Máy bật "giảm chuyển động" thì không chạy.
+const RIPPLE = '.gh-add,.btn,.pay-btn,.gh-searchbtn,.wl-btn,.pf-btn,.gh-menu-done,.gh-btn';
+
+export default function MotionFx() {
+  const path = usePathname() || '';
+  const off = path.startsWith('/admin');
+  const reduce = useReducedMotion();
+  const { scrollY, scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 28, restDelta: 0.001 });
+  const [showTop, setShowTop] = useState(false);
+
+  useMotionValueEvent(scrollY, 'change', (y) => {
+    const s = y > 700;
+    setShowTop((p) => (p === s ? p : s));
+    // gắn lên thẻ <html> (đã có suppressHydrationWarning) chứ không gắn thẳng vào thanh đầu trang, tránh lỗi hydration
+    document.documentElement.toggleAttribute('data-scrolled', y > 8);
+  });
+
+  useEffect(() => {
+    if (off || reduce) return;
+    const onDown = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest?.(RIPPLE) as HTMLElement | null;
+      if (!el || (el as HTMLButtonElement).disabled) return;
+      const r = el.getBoundingClientRect();
+      const size = Math.max(r.width, r.height) * 2;
+      const s = document.createElement('span');
+      s.className = 'm-ripple';
+      s.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px`;
+      el.appendChild(s);
+      setTimeout(() => s.remove(), 650);
+    };
+    document.addEventListener('pointerdown', onDown, { passive: true });
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [off, reduce]);
+
+  if (off || reduce) return null;
+  return (
+    <>
+      <motion.div className="m-progress" style={{ scaleX }} aria-hidden="true" />
+      <AnimatePresence>
+        {showTop && (
+          <motion.button
+            key="top"
+            type="button"
+            className="m-top"
+            aria-label="Lên đầu trang"
+            initial={{ opacity: 0, y: 20, scale: 0.7 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.7, transition: { duration: 0.09, ease: 'easeOut' } }}
+            whileHover={{ y: -3 }}
+            whileTap={{ scale: 0.9 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 26 }}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
+            ↑
+          </motion.button>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}

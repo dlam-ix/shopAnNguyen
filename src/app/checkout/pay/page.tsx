@@ -216,6 +216,9 @@ export default function Checkout() {
           <span className="pay-code">Mã đơn <b>{snap.code}</b></span>
         </div>
 
+        {/* Trên điện thoại: lưu ý nằm trên cùng, trên cả bước 1 (máy tính thì nằm trong khung bước 1) */}
+        <p className="pay-warn pay-warn-top">Nhớ giữ đúng <b>nội dung chuyển khoản</b> để shop nhận ra đơn của bạn.</p>
+
         <div className="pay-grid">
           {/* Bước 1: chuyển khoản */}
           <section className="pay-card pay-step1">
@@ -237,11 +240,6 @@ export default function Checkout() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={img} alt="Mã QR chuyển khoản" onError={() => setQrFailed(true)} />
             </div>
-            <p className="pay-hint">
-              {hasAmountInQr
-                ? 'Mở app ngân hàng bất kỳ → Quét QR. Số tiền và nội dung được điền sẵn.'
-                : 'Mở app ngân hàng bất kỳ → Quét QR, rồi nhập đúng số tiền và nội dung bên dưới.'}
-            </p>
             <a className="pay-save" href={img} download={`QR-thanh-toan.png`} target="_blank" rel="noopener noreferrer">
               ⬇ Lưu ảnh QR (nếu đang dùng điện thoại)
             </a>
@@ -260,7 +258,7 @@ export default function Checkout() {
               )}
               <div className="pay-memo"><dt>Nội dung CK</dt><dd><b>{note}</b><CopyBtn text={note} /></dd></div>
             </dl>
-            <p className="pay-warn">Nhớ giữ đúng <b>nội dung chuyển khoản</b> để shop nhận ra đơn của bạn.</p>
+            <p className="pay-warn pay-warn-in">Nhớ giữ đúng <b>nội dung chuyển khoản</b> để shop nhận ra đơn của bạn.</p>
           </section>
 
           {/* Bước 2 + đơn hàng */}

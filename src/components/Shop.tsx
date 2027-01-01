@@ -1,6 +1,8 @@
 'use client';
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import AccountMenu from '@/components/AccountMenu';
+import AnimatedMoney from '@/components/AnimatedMoney';
 import FxToggle from '@/components/FxToggle';
 import HeartIcon from '@/components/HeartIcon';
 import { useWishlist } from '@/lib/useWishlist';
@@ -52,6 +54,45 @@ const GRADE_IMG: Record<string, string> = {
   'rd/mrd': '/grades/rd.webp',
   mb: '/grades/mb.webp',
 };
+// Hiệu ứng: ảnh mẫu bay từ thẻ (hoặc cửa sổ chi tiết) vào nút giỏ hàng, nút giỏ nảy lên
+function flyToCart(pid: string) {
+  try {
+    if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const src =
+      document.querySelector<HTMLImageElement>('.gh-lightbox .gh-detail-img img') ||
+      document.querySelector<HTMLImageElement>(`[data-pid="${pid}"] .gh-img img`);
+    const cart = document.querySelector<HTMLElement>('.gh-cartbtn');
+    if (!cart) return;
+    cart.animate?.(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.22)', offset: 0.6 }, { transform: 'scale(1)' }],
+      { duration: 450, delay: src ? 520 : 0, easing: 'ease-out' },
+    );
+    if (!src) return;
+    const a = src.getBoundingClientRect();
+    const b = cart.getBoundingClientRect();
+    if (!a.width || !b.width) return;
+    const size = Math.min(a.width, a.height, 120);
+    const img = document.createElement('img');
+    img.src = src.currentSrc || src.src;
+    img.className = 'fly-img';
+    img.style.cssText = `left:${a.left + a.width / 2 - size / 2}px;top:${a.top + a.height / 2 - size / 2}px;width:${size}px;height:${size}px`;
+    document.body.appendChild(img);
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+    const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    const anim = img.animate(
+      [
+        { transform: 'translate(0,0) scale(1)', opacity: 1 },
+        { transform: `translate(${dx * 0.55}px,${dy * 0.55 - 60}px) scale(.55)`, opacity: 1, offset: 0.6 },
+        { transform: `translate(${dx}px,${dy}px) scale(.12)`, opacity: 0.25 },
+      ],
+      { duration: 650, easing: 'cubic-bezier(.4,.1,.3,1)' },
+    );
+    anim.onfinish = () => img.remove();
+    setTimeout(() => img.remove(), 1500);
+  } catch { /* hiệu ứng lỗi thì bỏ qua, không ảnh hưởng thêm giỏ */ }
+}
+// Giá hiển thị trên thẻ sản phẩm / chi tiết / khung NEW-GIẢM GIÁ: bỏ chữ "đ" phía sau (giỏ hàng và thanh toán vẫn ghi đ)
+const priceNum = (n: number) => money(n).replace(/đ$/, '');
 const unit = (p: ShopProduct) => p.price;
 // Giá vừa đổi: 'up' = tăng, 'down' = giảm, null = chưa đổi
 const priceDir = (p: ShopProduct): 'up' | 'down' | null =>
@@ -68,6 +109,7 @@ type CardProps = {
   groupOf: Record<string, string>;
   wished: boolean;
   wishN: number;
+  idx: number;
   onWish: (id: string) => void;
 };
 
@@ -82,10 +124,36 @@ function sortTags(tags: string[], groupOf: Record<string, string>) {
   return [...tags].sort((a, b) => rank(a) - rank(b));
 }
 
-const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpen, onAdd, onTag, groupOf, wished, wishN, onWish }: CardProps) {
+const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpen, onAdd, onTag, groupOf, wished, wishN, idx, onWish }: CardProps) {
   const dir = priceDir(p);
+  // Motion: thẻ hiện dần khi cuộn tới, nhấc khi rê chuột, nghiêng 3D theo chuột, lún khi chạm
+  const reduce = useReducedMotion();
+  const rx = useMotionValue(0);
+  const ry = useMotionValue(0);
+  const srx = useSpring(rx, { stiffness: 260, damping: 22 });
+  const sry = useSpring(ry, { stiffness: 260, damping: 22 });
+  const tilt = (e: React.PointerEvent<HTMLElement>) => {
+    if (reduce || e.pointerType !== 'mouse') return;
+    const r = e.currentTarget.getBoundingClientRect();
+    ry.set(((e.clientX - r.left) / r.width - 0.5) * 7);
+    rx.set(-((e.clientY - r.top) / r.height - 0.5) * 7);
+  };
+  const untilt = () => { rx.set(0); ry.set(0); };
   return (
-    <article className="gh-card">
+    <motion.article
+      className="gh-card"
+      data-pid={p.id}
+      layout="position"
+      style={{ rotateX: srx, rotateY: sry, transformPerspective: 800 }}
+      onPointerMove={tilt}
+      onPointerLeave={untilt}
+      initial={reduce || idx < 16 ? false : { opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '0px 0px -6% 0px' }}
+      whileHover={reduce ? undefined : { y: -4 }}
+      whileTap={{ scale: 0.985 }}
+      transition={{ duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}
+    >
       {isNew && <span className="gh-ribbon">NEW</span>}
       <div className="gh-img">
         {p.image_url ? (
@@ -99,16 +167,18 @@ const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpe
       </div>
       <div className="gh-pricerow">
         <div className="gh-pricebox">
-          {dir && <div className="gh-old">{money(p.old_price as number)}</div>}
+          {dir && <div className="gh-old">{priceNum(p.old_price as number)}</div>}
           <div className="gh-price">
-            {money(unit(p))}
+            {priceNum(unit(p))}
             {dir && <span className={`gh-dir ${dir}`}>{dir === 'up' ? 'tăng' : 'giảm'}</span>}
           </div>
         </div>
         <div className="gh-heartbox">
           {wishN > 0 && <span className="gh-wcount">{wishN}</span>}
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.7 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 16 }}
             className={`gh-heart ${wished ? 'on' : ''}`}
             onClick={() => onWish(p.id)}
             aria-pressed={wished}
@@ -116,7 +186,7 @@ const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpe
             title={wished ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích (để dành mua sau)'}
           >
             <HeartIcon filled={wished} size={22} />
-          </button>
+          </motion.button>
         </div>
       </div>
       <h3
@@ -148,7 +218,7 @@ const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpe
       <button className="gh-add" onClick={() => onAdd(p)}>
         {inCart ? `Thêm nữa (${inCart})` : '+ Thêm vào giỏ'}
       </button>
-    </article>
+    </motion.article>
   );
 });
 
@@ -286,6 +356,7 @@ export default function Shop({
   const count = lines.reduce((sum, l) => sum + l.qty, 0);
 
   const addToCart = useCallback((p: ShopProduct) => {
+    flyToCart(p.id);
     setCart((c) => ({ ...c, [p.id]: (c[p.id] || 0) + 1 }));
     showToast(`Đã thêm "${p.name}" vào giỏ`, true);
   }, [showToast]);
@@ -556,8 +627,8 @@ export default function Shop({
           <span className="muted">Chưa có ảnh</span>
         )}
       </span>
-      <span className="gh-hi-price">{money(unit(p))}</span>
-      {priceDir(p) === 'down' && <span className="gh-hi-old">{money(p.old_price as number)}</span>}
+      <span className="gh-hi-price">{priceNum(unit(p))}</span>
+      {priceDir(p) === 'down' && <span className="gh-hi-old">{priceNum(p.old_price as number)}</span>}
       <span className="gh-hi-name">{p.name}</span>
     </button>
   );
@@ -615,16 +686,49 @@ export default function Shop({
             <AccountMenu />
             <button className="gh-cartbtn" aria-label={count > 0 ? `Giỏ hàng (${count} món)` : 'Giỏ hàng'} onClick={() => setCartOpen(true)}>
               <CartIcon />
-              {count > 0 && <span className="badge pop" key={count}>{count}</span>}
+              <AnimatePresence mode="popLayout" initial={false}>
+                {count > 0 && (
+                  <motion.span
+                    className="badge"
+                    key={count}
+                    initial={{ y: -12, opacity: 0, scale: 0.6 }}
+                    animate={{ y: 0, opacity: 1, scale: 1 }}
+                    exit={{ y: 12, opacity: 0, scale: 0.6, transition: { duration: 0.09, ease: 'easeOut' } }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+                  >
+                    {count}
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </button>
           </div>
         </div>
       </header>
 
-      {menuOpen && (
-        <>
-          <div className="gh-menu-overlay" onClick={() => setMenuOpen(false)} />
-          <aside className="gh-menu" role="dialog" aria-modal="true" aria-label="Menu">
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            key="menu-ov"
+            className="gh-menu-overlay"
+            onClick={() => setMenuOpen(false)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.09 } }}
+            transition={{ duration: 0.2 }}
+          />
+        )}
+        {menuOpen && (
+          <motion.aside
+            key="menu-panel"
+            className="gh-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            initial={{ x: '-100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '-100%', transition: { duration: 0.09, ease: 'easeOut' } }}
+            transition={{ type: 'spring', damping: 34, stiffness: 340 }}
+          >
             <div className="gh-menu-head">
               <strong>Menu</strong>
               <button className="gh-menu-x" aria-label="Đóng menu" onClick={() => setMenuOpen(false)}>✕</button>
@@ -743,9 +847,9 @@ export default function Shop({
               {hasFilter && <button className="gh-menu-clear" onClick={clearFilters}>Xóa bộ lọc</button>}
               <button className="gh-menu-done" onClick={() => setMenuOpen(false)}>Xem {filtered.length} kết quả</button>
             </div>
-          </aside>
-        </>
-      )}
+          </motion.aside>
+        )}
+      </AnimatePresence>
 
       <main className="gh-main">
         <div className="gh-content">
@@ -808,7 +912,7 @@ export default function Shop({
         )}
 
         <section className="gh-grid">
-          {pageItems.map((p) => (
+          {pageItems.map((p, i) => (
             <ProductCard
               key={p.id}
               p={p}
@@ -821,6 +925,7 @@ export default function Shop({
               groupOf={groupOf}
               wished={wish.has.has(p.id)}
               wishN={wishN(p.id)}
+              idx={i}
               onWish={toggleWish}
             />
           ))}
@@ -892,10 +997,29 @@ export default function Shop({
       </footer>
 
       {/* ---------- chi tiết sản phẩm ---------- */}
-      {detail && (
-        <div className="gh-lightbox" role="dialog" aria-modal="true" aria-label={detail.name} onClick={() => setDetail(null)}>
+      <AnimatePresence>
+        {detail && (
+        <motion.div
+          key="detail"
+          className="gh-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={detail.name}
+          onClick={() => setDetail(null)}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: { duration: 0.09 } }}
+          transition={{ duration: 0.2 }}
+        >
           <button className="gh-lb-close" aria-label="Đóng" onClick={() => setDetail(null)}>✕</button>
-          <div className="gh-detail" onClick={(e) => e.stopPropagation()}>
+          <motion.div
+            className="gh-detail"
+            onClick={(e) => e.stopPropagation()}
+            initial={{ opacity: 0, y: 28, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.97, transition: { duration: 0.09, ease: 'easeOut' } }}
+            transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+          >
             <div className="gh-detail-img">
               {detail.image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -908,9 +1032,9 @@ export default function Shop({
               <h2>{detail.name}</h2>
               <div className="gh-pricerow gh-pricerow-d">
                 <div className="gh-pricebox gh-detail-price">
-                  {priceDir(detail) && <div className="gh-old">{money(detail.old_price as number)}</div>}
+                  {priceDir(detail) && <div className="gh-old">{priceNum(detail.old_price as number)}</div>}
                   <div className="gh-price">
-                    {money(unit(detail))}
+                    {priceNum(unit(detail))}
                     {priceDir(detail) && (
                       <span className={`gh-dir ${priceDir(detail)}`}>{priceDir(detail) === 'up' ? 'tăng' : 'giảm'}</span>
                     )}
@@ -959,15 +1083,35 @@ export default function Shop({
                 <button className="gh-share" onClick={() => shareProduct(detail)}>Chia sẻ</button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </motion.div>
+        </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ---------- giỏ hàng ---------- */}
-      {cartOpen && (
-        <>
-          <div className="overlay" onClick={() => setCartOpen(false)} />
-          <aside className="drawer" role="dialog" aria-label="Giỏ hàng">
+      <AnimatePresence>
+        {cartOpen && (
+          <motion.div
+            key="cart-ov"
+            className="overlay"
+            onClick={() => setCartOpen(false)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.09 } }}
+            transition={{ duration: 0.2 }}
+          />
+        )}
+        {cartOpen && (
+          <motion.aside
+            key="cart-panel"
+            className="drawer"
+            role="dialog"
+            aria-label="Giỏ hàng"
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%', transition: { duration: 0.09, ease: 'easeOut' } }}
+            transition={{ type: 'spring', damping: 34, stiffness: 340 }}
+          >
             <div className="between">
               <h2 style={{ margin: 0 }}>Giỏ hàng</h2>
               <button className="btn secondary" onClick={() => setCartOpen(false)}>Đóng</button>
@@ -976,8 +1120,17 @@ export default function Shop({
             {!lines.length ? null : (
               <>
                 <div className="cartlist">
+                  <AnimatePresence initial={false} mode="popLayout">
                   {lines.map(({ p, qty }) => (
-                    <div className="cartitem" key={p.id}>
+                    <motion.div
+                      className="cartitem"
+                      key={p.id}
+                      layout
+                      initial={{ opacity: 0, x: 40 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 60, transition: { duration: 0.09, ease: 'easeOut' } }}
+                      transition={{ type: 'spring', damping: 30, stiffness: 340 }}
+                    >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {p.image_url ? <img className="thumb" src={p.image_url} alt="" decoding="async" /> : <div className="thumb" />}
                       <div className="grow">
@@ -986,41 +1139,64 @@ export default function Shop({
                       </div>
                       <div className="qty">
                         <button aria-label="Giảm" onClick={() => setQty(p, qty - 1)}>−</button>
-                        <span>{qty}</span>
+                        <motion.span key={qty} initial={{ scale: 1.5 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }} style={{ display: 'inline-block' }}>{qty}</motion.span>
                         <button aria-label="Tăng" onClick={() => setQty(p, qty + 1)}>+</button>
                       </div>
                       <button className="linkbtn" aria-label={'Bỏ ' + p.name} onClick={() => setQty(p, 0)}>✕</button>
-                    </div>
+                    </motion.div>
                   ))}
+                  </AnimatePresence>
                 </div>
                 <div className="carttotal between">
                   <span>Tạm tính</span>
-                  <strong>{money(total)}</strong>
+                  <strong><AnimatedMoney value={total} /></strong>
                 </div>
-                <p className="cartnote">Giá có thể thay đổi, shop sẽ xác nhận lại trước khi chốt đơn.</p>
                 <button className="btn" style={{ width: '100%' }} onClick={goCheckout}>
                   Mua hàng
                 </button>
                 <button className="linkbtn" style={{ marginTop: 12 }} onClick={() => setCart({})}>Xóa toàn bộ giỏ</button>
               </>
             )}
-          </aside>
-        </>
-      )}
+          </motion.aside>
+        )}
+      </AnimatePresence>
 
       {/* nút giỏ hàng nổi trên điện thoại */}
-      {count > 0 && !cartOpen && !detail && !menuOpen && (
-        <button className="gh-fab" aria-label="Mở giỏ hàng" onClick={() => setCartOpen(true)}>
-          <CartIcon /> {count} · {money(total)}
-        </button>
-      )}
+      <AnimatePresence>
+        {count > 0 && !cartOpen && !detail && !menuOpen && (
+          <motion.button
+            key="fab"
+            className="gh-fab"
+            aria-label="Mở giỏ hàng"
+            onClick={() => setCartOpen(true)}
+            initial={{ opacity: 0, y: 40, scale: 0.8 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 40, scale: 0.8, transition: { duration: 0.09, ease: 'easeOut' } }}
+            whileTap={{ scale: 0.93 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+          >
+            <CartIcon /> {count} · {money(total)}
+          </motion.button>
+        )}
+      </AnimatePresence>
 
-      {toast && !menuOpen && (
-        <div className="gh-toast" role="status" aria-live="polite" key={toast.id}>
-          <span>{toast.text}</span>
-          {toast.cart && <button onClick={() => { setCartOpen(true); setToast(null); }}>Xem giỏ</button>}
-        </div>
-      )}
+      <AnimatePresence>
+        {toast && !menuOpen && (
+          <motion.div
+            className="gh-toast"
+            role="status"
+            aria-live="polite"
+            key={toast.id}
+            initial={{ opacity: 0, y: 24, x: '-50%' }}
+            animate={{ opacity: 1, y: 0, x: '-50%' }}
+            exit={{ opacity: 0, y: 24, x: '-50%', transition: { duration: 0.09, ease: 'easeOut' } }}
+            transition={{ type: 'spring', damping: 26, stiffness: 360 }}
+          >
+            <span>{toast.text}</span>
+            {toast.cart && <button onClick={() => { setCartOpen(true); setToast(null); }}>Xem giỏ</button>}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

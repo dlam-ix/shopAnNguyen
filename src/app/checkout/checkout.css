@@ -131,3 +131,10 @@ html[data-theme='dark'] .pay-err{color:#fca5a5}
 .pay-inapp-btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 6px}
 .pay-inapp-btns a,.pay-inapp-btns button{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:8px;border:1px solid #f5b942;background:transparent;color:inherit;font:600 13px inherit;text-decoration:none;cursor:pointer}
 .pay-inapp small{opacity:.85}
+
+/* lưu ý nội dung chuyển khoản: máy tính nằm trong khung bước 1, điện thoại đẩy lên trên cùng */
+.pay-warn-top{display:none}
+@media(max-width:820px){
+  .pay-warn-top{display:block;margin:0 0 14px}
+  .pay-warn-in{display:none}
+}
