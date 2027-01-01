@@ -26,13 +26,6 @@
 .gh-menu-body>section:nth-child(2){animation-delay:.06s}
 .gh-menu-body>section:nth-child(3){animation-delay:.12s}
 .gh-menu-body>section:nth-child(n+4){animation-delay:.18s}
-.gh-menu .gh-pill{animation:mRise .35s cubic-bezier(.2,.8,.2,1) both}
-.gh-menu .gh-pill:nth-child(2){animation-delay:.03s}
-.gh-menu .gh-pill:nth-child(3){animation-delay:.06s}
-.gh-menu .gh-pill:nth-child(4){animation-delay:.09s}
-.gh-menu .gh-pill:nth-child(5){animation-delay:.12s}
-.gh-menu .gh-pill:nth-child(6){animation-delay:.15s}
-.gh-menu .gh-pill:nth-child(n+7){animation-delay:.18s}
 
 @keyframes mPage{from{opacity:0}to{opacity:1}}
 @keyframes mRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -135,6 +128,20 @@
 /* điện thoại: nút lên đầu trang sang trái để không đè nút giỏ hàng nổi */
 @media (max-width:700px){.m-top{right:auto;left:14px;bottom:16px}}
 
+/* cửa sổ menu: bấm chọn tag thì nảy, dấu ✓ bật ra, gợn sóng theo màu tag, nút đóng xoay */
+@keyframes mPop{0%{transform:scale(.88)}55%{transform:scale(1.08)}100%{transform:scale(1)}}
+.gh-pill.on{animation:mPop .38s cubic-bezier(.2,.8,.2,1)}
+.gh-pill.on .gh-pill-ok{animation:mPop .45s cubic-bezier(.2,.8,.2,1)}
+.gh-prio-btn.on .gh-prio-ok{animation:mPop .45s cubic-bezier(.2,.8,.2,1)}
+.gh-pill,.gh-menu-x,.gh-menu-clear{position:relative;overflow:hidden}
+.gh-pill .m-ripple{background:hsl(var(--g,210) 85% 72% / .5)}
+.gh-prio-btn .m-ripple{background:rgba(255,255,255,.45)}
+.gh-menu-x{transition:transform .2s ease}
+@media (hover:hover){.gh-menu-x:hover{transform:rotate(90deg)}}
+.gh-menu-x:active{transform:rotate(90deg) scale(.88)}
+.gh-menu-clear{transition:transform .12s ease}
+.gh-menu-clear:active{transform:scale(.95)}
+
 /* mẫu bay vào giỏ hàng (tạo bằng JS) */
 .fly-img{position:fixed;z-index:200;pointer-events:none;object-fit:contain;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);background:#fff}
 
@@ -156,7 +163,7 @@ html[data-scrolled] .gh-top{box-shadow:0 1px 0 var(--line),0 8px 24px rgba(0,0,0
 @keyframes mGlow{0%,100%{box-shadow:0 0 0 1px #fb923c,0 6px 18px rgba(251,146,60,.3)}50%{box-shadow:0 0 0 1px #fb923c,0 6px 30px rgba(251,146,60,.6)}}
 
 @media (prefers-reduced-motion:reduce){
-  .gh-img img,.gh-detail-img img,.gh-ribbon,.gh-heart.on::after,.gh-menu .gh-pill,.gh-menu-body>section,.gh-hero,.pay-card,.pay-qrbox,.pay-ok,.pay-err,.pay-amount strong,.pf-hero,.pf-stats>*,.pf-order,.wl-card,.page-in,.gh-card.sale,.gh-detail-info>*,.gh-hp-items>*,.pay-next::before,.pay-opt.on .pay-opt-dot::after{animation:none!important}
+  .gh-img img,.gh-detail-img img,.gh-ribbon,.gh-heart.on::after,.gh-menu-body>section,.gh-hero,.pay-card,.pay-qrbox,.pay-ok,.pay-err,.pay-amount strong,.pf-hero,.pf-stats>*,.pf-order,.wl-card,.page-in,.gh-card.sale,.gh-pill.on,.gh-pill.on .gh-pill-ok,.gh-prio-btn.on .gh-prio-ok,.gh-detail-info>*,.gh-hp-items>*,.pay-next::before,.pay-opt.on .pay-opt-dot::after{animation:none!important}
   .gh-pill,.gh-tagp,.gh-prio-btn,.gh-hp,.wl-x,.cartitem button{transition:none}
   .gh-pill:hover,.gh-tagp:hover,.gh-prio-btn:hover,.gh-hp:hover,.wl-x:hover,.gh-card:hover .gh-img img{transform:none}
   .m-progress,.m-top,.m-ripple{display:none}

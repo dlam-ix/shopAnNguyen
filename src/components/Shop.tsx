@@ -845,7 +845,7 @@ export default function Shop({
 
             <div className="gh-menu-foot">
               {hasFilter && <button className="gh-menu-clear" onClick={clearFilters}>Xóa bộ lọc</button>}
-              <button className="gh-menu-done" onClick={() => setMenuOpen(false)}>Xem {filtered.length} kết quả</button>
+              <button className="gh-menu-done" onClick={() => setMenuOpen(false)}>Xem <motion.b key={filtered.length} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 24 }} style={{ display: 'inline-block' }}>{filtered.length}</motion.b> kết quả</button>
             </div>
           </motion.aside>
         )}

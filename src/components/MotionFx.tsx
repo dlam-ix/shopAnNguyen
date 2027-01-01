@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScro
 
 // Hiệu ứng toàn web khách (không chạy ở /admin): thanh tiến độ cuộn, nút lên đầu trang,
 // gợn sóng khi bấm nút, thanh đầu trang đổi bóng khi cuộn. Máy bật "giảm chuyển động" thì không chạy.
-const RIPPLE = '.gh-add,.btn,.pay-btn,.gh-searchbtn,.wl-btn,.pf-btn,.gh-menu-done,.gh-btn';
+const RIPPLE = '.gh-add,.btn,.pay-btn,.gh-searchbtn,.wl-btn,.pf-btn,.gh-menu-done,.gh-btn,.gh-pill,.gh-prio-btn,.gh-menu-x,.gh-menu-clear';
 
 export default function MotionFx() {
   const path = usePathname() || '';
