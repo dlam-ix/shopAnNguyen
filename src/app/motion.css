@@ -6,6 +6,14 @@
 /* Motion đã lo phần trượt/mờ của các khung này, tắt hiệu ứng CSS cũ để không đá nhau */
 .gh-menu,.gh-menu-overlay,.overlay,.drawer,.gh-lightbox,.gh-detail,.gh-toast{animation:none!important}
 
+/* khung menu / giỏ hàng: báo trước cho trình duyệt để trượt bằng card đồ hoạ, mượt hơn */
+.gh-menu,.drawer{will-change:transform}
+/* nút dòng nổi bật (HG, RG, MG...): hiệu ứng ánh sáng chỉ chạy khi rê chuột / chạm vào, còn lại đứng yên cho nhẹ máy */
+.gh-menu .gh-prio-btn,.gh-menu .gh-prio-btn::after{animation:none!important}
+.gh-menu .gh-prio-btn.on{box-shadow:0 0 0 3px var(--ring),0 0 0 6px var(--g1),0 0 18px var(--g2)}
+.gh-menu .gh-prio-btn:hover:not(:disabled),.gh-menu .gh-prio-btn:active:not(:disabled){animation:ghGradShift 2.4s ease-in-out infinite!important}
+.gh-menu .gh-prio-btn:hover:not(:disabled)::after,.gh-menu .gh-prio-btn:active:not(:disabled)::after{animation:ghShine 1.5s ease-in-out infinite!important}
+
 /* --- chuyển trang: hiện dần (chỉ đổi độ mờ, không làm lệch các thành phần fixed) --- */
 .page-in{animation:mPage .35s ease-out}
 

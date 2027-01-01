@@ -276,6 +276,13 @@ export default function Shop({
     return () => { alive = false; };
   }, [detail, descs]);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Phần ruột menu (rất nhiều tag) chỉ dựng sau khi khung menu đã trượt vào xong, để lúc trượt máy không phải làm việc nặng nên mượt
+  const [menuBody, setMenuBody] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) { setMenuBody(false); return; }
+    const t = window.setTimeout(() => setMenuBody(true), 240);
+    return () => window.clearTimeout(t);
+  }, [menuOpen]);
   const [toast, setToast] = useState<{ id: number; text: string; cart: boolean } | null>(null);
   const toastTimer = useRef<number | null>(null);
 
@@ -735,6 +742,8 @@ export default function Shop({
             </div>
 
             <div className="gh-menu-body">
+              {menuBody && (
+              <>
               {catNames.length > 0 && (
                 <section>
                   <h4>Dòng nổi bật</h4>
@@ -840,6 +849,8 @@ export default function Shop({
                 <div className="gh-hint">
                   Đang hiện sản phẩm có: {[side.cats.length ? side.cats.join(' hoặc ') : '', ...side.others].filter(Boolean).join(' + ')}
                 </div>
+              )}
+              </>
               )}
             </div>
 
