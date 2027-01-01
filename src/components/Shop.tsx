@@ -611,7 +611,6 @@ export default function Shop({
             <FxToggle />
             <a className="gh-heartbtn" href="/wishlist" aria-label={`Wishlist (${wish.ids.length})`} title="Wishlist">
               <HeartIcon filled={wish.ids.length > 0} size={22} />
-              {wish.ids.length > 0 && <span className="badge">{wish.ids.length}</span>}
             </a>
             <AccountMenu />
             <button className="gh-cartbtn" aria-label={count > 0 ? `Giỏ hàng (${count} món)` : 'Giỏ hàng'} onClick={() => setCartOpen(true)}>
@@ -974,9 +973,7 @@ export default function Shop({
               <button className="btn secondary" onClick={() => setCartOpen(false)}>Đóng</button>
             </div>
 
-            {!lines.length ? (
-              <p className="muted" style={{ marginTop: 24 }}>Giỏ hàng đang trống. Hãy chọn vài mô hình nhé.</p>
-            ) : (
+            {!lines.length ? null : (
               <>
                 <div className="cartlist">
                   {lines.map(({ p, qty }) => (
