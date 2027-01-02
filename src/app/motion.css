@@ -8,8 +8,8 @@
 
 /* Cửa sổ chi tiết sản phẩm: lúc MỞ chạy bằng CSS (chạy trên card đồ hoạ, không bị khựng dù máy đang bận dựng trang),
    lúc ĐÓNG vẫn do Motion lo */
-.gh-lightbox{animation:mFade .2s ease-out}
-.gh-detail{animation:mZoom .3s cubic-bezier(.2,.8,.2,1)}
+.gh-lightbox{animation:mFade .12s ease-out}
+.gh-detail{animation:mZoom .18s cubic-bezier(.2,.8,.2,1)}
 
 /* giữ chỗ cho thanh cuộn: khoá cuộn nền khi mở cửa sổ không làm cả trang bị dàn lại (nguyên nhân gây khựng trên máy tính) */
 html{scrollbar-gutter:stable}
@@ -118,13 +118,13 @@ html{scrollbar-gutter:stable}
 @media (hover:hover){.wl-x:hover{transform:rotate(90deg) scale(1.1)}}
 
 /* cửa sổ chi tiết: các dòng thông tin hiện lần lượt */
-.gh-detail-info>*{animation:mRise .45s cubic-bezier(.2,.8,.2,1) both}
-.gh-detail-info>*:nth-child(1){animation-delay:.08s}
-.gh-detail-info>*:nth-child(2){animation-delay:.13s}
-.gh-detail-info>*:nth-child(3){animation-delay:.18s}
-.gh-detail-info>*:nth-child(4){animation-delay:.23s}
-.gh-detail-info>*:nth-child(5){animation-delay:.28s}
-.gh-detail-info>*:nth-child(n+6){animation-delay:.33s}
+.gh-detail-info>*{animation:mRise .22s cubic-bezier(.2,.8,.2,1) both}
+.gh-detail-info>*:nth-child(1){animation-delay:.02s}
+.gh-detail-info>*:nth-child(2){animation-delay:.04s}
+.gh-detail-info>*:nth-child(3){animation-delay:.06s}
+.gh-detail-info>*:nth-child(4){animation-delay:.08s}
+.gh-detail-info>*:nth-child(5){animation-delay:.10s}
+.gh-detail-info>*:nth-child(n+6){animation-delay:.12s}
 
 /* khung NEW / GIẢM GIÁ: các mẫu nhỏ hiện lần lượt */
 .gh-hp-items>*{animation:mRise .45s cubic-bezier(.2,.8,.2,1) both}
@@ -183,7 +183,7 @@ html[data-scrolled] .gh-top{box-shadow:0 1px 0 var(--line),0 8px 24px rgba(0,0,0
 @media (hover:hover){.gh-card:hover .gh-img::after{transform:translateX(130%);transition:transform .75s ease}}
 
 /* cửa sổ chi tiết: ảnh lớn phóng nhẹ rồi lắng lại khi mở */
-.gh-detail-img img{animation:mImgIn .7s cubic-bezier(.2,.8,.2,1) both}
+.gh-detail-img img{animation:mFade .2s ease-out both}
 @keyframes mImgIn{from{opacity:0;transform:scale(1.1)}to{opacity:1;transform:none}}
 
 /* nút Mua hàng trong giỏ: vệt sáng quét qua để thu hút mắt */
@@ -196,12 +196,12 @@ html[data-scrolled] .gh-top{box-shadow:0 1px 0 var(--line),0 8px 24px rgba(0,0,0
 @keyframes mBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 
 /* cửa sổ chi tiết: các tag nảy ra lần lượt */
-.gh-detail .gh-tagp{animation:mPop .4s cubic-bezier(.2,.8,.2,1) both}
-.gh-detail .gh-tagp:nth-child(1){animation-delay:.3s}
-.gh-detail .gh-tagp:nth-child(2){animation-delay:.36s}
-.gh-detail .gh-tagp:nth-child(3){animation-delay:.42s}
-.gh-detail .gh-tagp:nth-child(4){animation-delay:.48s}
-.gh-detail .gh-tagp:nth-child(n+5){animation-delay:.54s}
+.gh-detail .gh-tagp{animation:mPop .22s cubic-bezier(.2,.8,.2,1) both}
+.gh-detail .gh-tagp:nth-child(1){animation-delay:.08s}
+.gh-detail .gh-tagp:nth-child(2){animation-delay:.10s}
+.gh-detail .gh-tagp:nth-child(3){animation-delay:.12s}
+.gh-detail .gh-tagp:nth-child(4){animation-delay:.14s}
+.gh-detail .gh-tagp:nth-child(n+5){animation-delay:.16s}
 
 /* menu tài khoản (avatar): xổ xuống mượt, mục trong menu trượt nhẹ khi rê chuột */
 .acc-pop{transform-origin:top right;animation:mZoom .22s cubic-bezier(.2,.8,.2,1)}
