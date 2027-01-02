@@ -270,8 +270,18 @@ html[data-scrolling] .gh-card{pointer-events:none}
 html[data-scrolling] .gh-top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html[data-scrolling] .gh-card.sale,html[data-scrolling] .gh-ribbon{animation-play-state:paused}
 
+/* gợi ý khi gõ vào ô tìm kiếm */
+.gh-searchrow{position:relative}
+.gh-sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:80;margin:0;padding:6px;list-style:none;border-radius:16px;background:#fff;color:#172033;border:1px solid rgba(128,128,128,.28);box-shadow:0 14px 36px rgba(0,0,0,.35);animation:mFade .12s ease-out;max-height:min(70vh,420px);overflow-y:auto;overscroll-behavior:contain}
+.gh-sug-item{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.gh-sug-item.on,.gh-sug-item:hover{background:rgba(59,91,219,.14)}
+.gh-sug-item img,.gh-sug-noimg{flex:0 0 40px;width:40px;height:40px;border-radius:8px;object-fit:cover;background:rgba(128,128,128,.2)}
+.gh-sug-name{flex:1;min-width:0;font-size:14.5px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html[data-theme='dark'] .gh-sug{background:#10163f;color:#e6eaf2;border-color:rgba(129,140,248,.3)}
+html[data-theme='dark'] .gh-sug-item.on,html[data-theme='dark'] .gh-sug-item:hover{background:rgba(129,140,248,.2)}
+
 @media (prefers-reduced-motion:reduce){
-  .gh-img img,.gh-detail-img img,.gh-ribbon,.gh-heart.on::after,.gh-menu-body>section,.gh-hero,.pay-card,.pay-qrbox,.pay-ok,.pay-err,.pay-amount strong,.pf-hero,.pf-stats>*,.pf-order,.wl-card,.page-in,.gh-card.sale,.gh-lightbox,.gh-detail,.gh-toast::after,.gh-detail .gh-tagp,.acc-pop,.cart-buy::before,.gh-detail-img img,.gh-pill.on,.gh-pill.on .gh-pill-ok,.gh-prio-btn.on .gh-prio-ok,.gh-detail-info>*,.gh-hp-items>*,.pay-next::before,.pay-opt.on .pay-opt-dot::after{animation:none!important}
+  .gh-img img,.gh-detail-img img,.gh-ribbon,.gh-heart.on::after,.gh-menu-body>section,.gh-hero,.pay-card,.pay-qrbox,.pay-ok,.pay-err,.pay-amount strong,.pf-hero,.pf-stats>*,.pf-order,.wl-card,.page-in,.gh-card.sale,.gh-lightbox,.gh-detail,.gh-sug,.gh-toast::after,.gh-detail .gh-tagp,.acc-pop,.cart-buy::before,.gh-detail-img img,.gh-pill.on,.gh-pill.on .gh-pill-ok,.gh-prio-btn.on .gh-prio-ok,.gh-detail-info>*,.gh-hp-items>*,.pay-next::before,.pay-opt.on .pay-opt-dot::after{animation:none!important}
   .gh-pill,.gh-tagp,.gh-prio-btn,.gh-hp,.wl-x,.cartitem button{transition:none}
   .gh-pill:hover,.gh-tagp:hover,.gh-prio-btn:hover,.gh-hp:hover,.wl-x:hover,.gh-card:hover .gh-img img{transform:none}
   .m-progress,.m-top,.m-ripple,.gh-img::after,.gh-card::before{display:none}

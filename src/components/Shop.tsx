@@ -439,6 +439,35 @@ export default function Shop({
   // Chuẩn hóa tên (bỏ dấu) một lần, không làm lại mỗi lần gõ phím
   const normNames = useMemo(() => new Map(products.map((p) => [p.id, norm(p.name + ' ' + p.tags.join(' '))])), [products]);
 
+  // Gợi ý khi gõ vào ô tìm kiếm: tối đa 6 mẫu đã thêm, mẫu có tên bắt đầu bằng chữ đang gõ xếp trước
+  const [sugOpen, setSugOpen] = useState(false);
+  const [sugIdx, setSugIdx] = useState(-1);
+  const suggestions = useMemo(() => {
+    const words = norm(dSearch.trim()).split(/\s+/).filter(Boolean);
+    if (words.length === 0) return [] as ShopProduct[];
+    const first = words[0];
+    const out: { p: ShopProduct; score: number }[] = [];
+    for (const p of products) {
+      const hay = normNames.get(p.id) ?? '';
+      if (!words.every((w) => hay.includes(w))) continue;
+      const nm = norm(p.name);
+      const score = nm.startsWith(first) ? 0 : nm.includes(' ' + first) ? 1 : nm.includes(first) ? 2 : 3;
+      out.push({ p, score });
+    }
+    out.sort((x, y) => x.score - y.score);
+    const list = out.slice(0, 6).map((x) => x.p);
+    // đã gõ đúng hệt một tên thì khỏi gợi ý nữa
+    if (list.length === 1 && norm(list[0].name) === norm(dSearch.trim())) return [] as ShopProduct[];
+    return list;
+  }, [products, normNames, dSearch]);
+  const showSug = sugOpen && search.trim().length > 0 && suggestions.length > 0;
+  function pickSug(p: ShopProduct) {
+    setSearch(p.name);
+    setSugOpen(false);
+    setSugIdx(-1);
+    (document.getElementById('gh-search-input') as HTMLInputElement | null)?.blur();
+  }
+
   const isNew = (p: ShopProduct) => now - new Date(p.created_at).getTime() < NEW_DAYS * 86400000;
 
   // Toàn bộ tag của shop (lấy từ bảng tags) + tag đang gắn trên sản phẩm
@@ -725,21 +754,56 @@ export default function Shop({
               <form
                 className="gh-searchbox"
                 role="search"
-                onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo({ top: 0 }); }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (showSug && sugIdx >= 0 && suggestions[sugIdx]) { pickSug(suggestions[sugIdx]); return; }
+                  setSugOpen(false);
+                  (document.activeElement as HTMLElement | null)?.blur();
+                  window.scrollTo({ top: 0 });
+                }}
               >
                 <input
                   className="gh-search"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => { setSearch(e.target.value); setSugOpen(true); setSugIdx(-1); }}
+                  onFocus={() => setSugOpen(true)}
+                  onBlur={() => setSugOpen(false)}
+                  onKeyDown={(e) => {
+                    if (!showSug) return;
+                    if (e.key === 'ArrowDown') { e.preventDefault(); setSugIdx((i) => (i + 1) % suggestions.length); }
+                    else if (e.key === 'ArrowUp') { e.preventDefault(); setSugIdx((i) => (i <= 0 ? suggestions.length - 1 : i - 1)); }
+                    else if (e.key === 'Escape') { setSugOpen(false); setSugIdx(-1); }
+                  }}
                   id="gh-search-input"
                   placeholder="Tìm Gundam / sản phẩm..."
                   aria-label="Tìm sản phẩm"
+                  autoComplete="off"
+                  role="combobox"
+                  aria-expanded={showSug}
+                  aria-controls="gh-sug-list"
                 />
                 {search && (
-                  <button type="button" className="gh-clearq" aria-label="Xóa từ khóa" onClick={() => setSearch('')}>✕</button>
+                  <button type="button" className="gh-clearq" aria-label="Xóa từ khóa" onClick={() => { setSearch(''); setSugOpen(false); }}>✕</button>
                 )}
                 <button type="submit" className="gh-searchbtn">Tìm kiếm</button>
               </form>
+              {showSug && (
+                <ul className="gh-sug" id="gh-sug-list" role="listbox" onMouseDown={(e) => e.preventDefault()} onPointerDown={(e) => e.preventDefault()}>
+                  {suggestions.map((p, i) => (
+                    <li key={p.id} role="option" aria-selected={i === sugIdx}>
+                      <button type="button" className={`gh-sug-item${i === sugIdx ? ' on' : ''}`} onClick={() => pickSug(p)} onMouseEnter={() => setSugIdx(i)}>
+                        {p.image_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={p.image_url} alt="" width={40} height={40} loading="lazy" decoding="async" draggable={false} />
+                        ) : (
+                          <span className="gh-sug-noimg" aria-hidden="true" />
+                        )}
+                        <span className="gh-sug-name">{p.name}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
 
