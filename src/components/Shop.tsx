@@ -302,6 +302,16 @@ export default function Shop({
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [detail]);
 
+  // Giỏ hàng: Esc để đóng, khóa cuộn nền (giống cửa sổ chi tiết và menu)
+  useEffect(() => {
+    if (!cartOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setCartOpen(false); };
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [cartOpen]);
+
   // Menu: Esc để đóng, khóa cuộn nền
   useEffect(() => {
     if (!menuOpen) return;
@@ -1066,24 +1076,22 @@ export default function Shop({
           aria-modal="true"
           aria-label={detail.name}
           onClick={() => setDetail(null)}
-          initial={{ opacity: 0 }}
+          initial={false}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.09 } }}
-          transition={{ duration: 0.2 }}
         >
           <button className="gh-lb-close" aria-label="Đóng" onClick={() => setDetail(null)}>✕</button>
           <motion.div
             className="gh-detail"
             onClick={(e) => e.stopPropagation()}
-            initial={{ opacity: 0, y: 28, scale: 0.94 }}
+            initial={false}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.97, transition: { duration: 0.09, ease: 'easeOut' } }}
-            transition={{ type: 'spring', damping: 28, stiffness: 320 }}
           >
             <div className="gh-detail-img">
               {detail.image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={detail.image_url} alt={detail.name} />
+                <img src={detail.image_url} alt={detail.name} decoding="async" />
               ) : (
                 <span className="muted">Chưa có hình ảnh</span>
               )}
@@ -1207,14 +1215,16 @@ export default function Shop({
                   ))}
                   </AnimatePresence>
                 </div>
-                <div className="carttotal between">
-                  <span>Tạm tính</span>
-                  <strong><AnimatedMoney value={total} /></strong>
+                <div className="cartfoot">
+                  <div className="carttotal between">
+                    <span>Tạm tính</span>
+                    <strong><AnimatedMoney value={total} /></strong>
+                  </div>
+                  <button className="btn cart-buy" style={{ width: '100%' }} onClick={goCheckout}>
+                    Mua hàng
+                  </button>
+                  <button className="linkbtn" style={{ marginTop: 12 }} onClick={() => setCart({})}>Xóa toàn bộ giỏ</button>
                 </div>
-                <button className="btn cart-buy" style={{ width: '100%' }} onClick={goCheckout}>
-                  Mua hàng
-                </button>
-                <button className="linkbtn" style={{ marginTop: 12 }} onClick={() => setCart({})}>Xóa toàn bộ giỏ</button>
               </>
             )}
           </motion.aside>

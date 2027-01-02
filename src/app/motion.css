@@ -4,7 +4,15 @@
    - Máy bật "giảm chuyển động" thì tắt hết. */
 
 /* Motion đã lo phần trượt/mờ của các khung này, tắt hiệu ứng CSS cũ để không đá nhau */
-.gh-menu,.gh-menu-overlay,.overlay,.drawer,.gh-lightbox,.gh-detail,.gh-toast{animation:none!important}
+.gh-menu,.gh-menu-overlay,.overlay,.drawer,.gh-toast{animation:none!important}
+
+/* Cửa sổ chi tiết sản phẩm: lúc MỞ chạy bằng CSS (chạy trên card đồ hoạ, không bị khựng dù máy đang bận dựng trang),
+   lúc ĐÓNG vẫn do Motion lo */
+.gh-lightbox{animation:mFade .2s ease-out}
+.gh-detail{animation:mZoom .3s cubic-bezier(.2,.8,.2,1)}
+
+/* giữ chỗ cho thanh cuộn: khoá cuộn nền khi mở cửa sổ không làm cả trang bị dàn lại (nguyên nhân gây khựng trên máy tính) */
+html{scrollbar-gutter:stable}
 
 /* khung menu / giỏ hàng: báo trước cho trình duyệt để trượt bằng card đồ hoạ, mượt hơn */
 .gh-menu,.drawer{will-change:transform}
@@ -214,6 +222,42 @@ html[data-scrolled] .gh-top{box-shadow:0 1px 0 var(--line),0 8px 24px rgba(0,0,0
 html:not([data-theme='dark']) .gh-card::before{background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(79,124,255,.1),transparent 65%)}
 @media (hover:hover){.gh-card:hover::before{opacity:1}}
 
+/* ===== Cải thiện trải nghiệm dùng (UX) ===== */
+
+/* viền nổi bật khi dùng bàn phím (Tab) để biết đang chọn cái nào */
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid #7aa2ff;outline-offset:2px}
+
+/* bấm trên điện thoại: không nháy xám, không trễ, không phóng to nhầm khi bấm đúp */
+a,button,label,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+/* cuộn trong giỏ / menu / cửa sổ chi tiết thì không kéo trang phía sau theo */
+.drawer,.gh-menu-body,.gh-lightbox,.gh-detail{overscroll-behavior:contain}
+
+/* giỏ hàng: tổng tiền + nút Mua hàng dính ở đáy, danh sách dài cũng không phải cuộn xuống mới thấy nút */
+.drawer .cartfoot{position:sticky;bottom:0;margin:0 -22px -22px;padding:12px 22px calc(16px + env(safe-area-inset-bottom,0px));background:inherit;border-top:1px solid var(--line,rgba(128,128,128,.25));z-index:2}
+.drawer .cartfoot .carttotal{border:0;padding-top:0}
+
+/* iPhone tai thỏ / thanh vuốt: nút nổi không bị che */
+.gh-fab{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.m-top{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+
+/* wishlist: hai nút cạnh nhau */
+.wl-acts{display:flex;gap:8px;flex-wrap:wrap}
+.wl-acts .wl-btn{flex:1 1 auto;text-align:center;cursor:pointer}
+
+@media (max-width:700px){
+  /* iPhone tự phóng to trang khi bấm vào ô nhập chữ nhỏ hơn 16px: ép 16px để không bị nhảy */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}
+}
+@media (hover:none){
+  /* điện thoại: nút bấm đủ lớn cho ngón tay (tối thiểu ~44px) */
+  .gh-add{padding-top:12px;padding-bottom:12px}
+  .gh-pg{min-width:44px;height:44px}
+  .gh-menu .gh-pill{min-height:36px}
+  .gh-menu-x,.gh-lb-close{min-width:44px;min-height:44px}
+  .cartitem .linkbtn{min-width:40px;min-height:40px}
+}
+
 /* điện thoại / màn cảm ứng: tắt các hiệu ứng chạy liên tục hoặc lặp lại nhiều lần để máy đỡ lag */
 @media (hover:none),(max-width:700px){
   .gh-ribbon,.gh-card.sale,.pay-amount strong,.pay-next::before{animation:none!important}
@@ -222,7 +266,7 @@ html:not([data-theme='dark']) .gh-card::before{background:radial-gradient(240px 
 }
 
 @media (prefers-reduced-motion:reduce){
-  .gh-img img,.gh-detail-img img,.gh-ribbon,.gh-heart.on::after,.gh-menu-body>section,.gh-hero,.pay-card,.pay-qrbox,.pay-ok,.pay-err,.pay-amount strong,.pf-hero,.pf-stats>*,.pf-order,.wl-card,.page-in,.gh-card.sale,.gh-toast::after,.gh-detail .gh-tagp,.acc-pop,.cart-buy::before,.gh-detail-img img,.gh-pill.on,.gh-pill.on .gh-pill-ok,.gh-prio-btn.on .gh-prio-ok,.gh-detail-info>*,.gh-hp-items>*,.pay-next::before,.pay-opt.on .pay-opt-dot::after{animation:none!important}
+  .gh-img img,.gh-detail-img img,.gh-ribbon,.gh-heart.on::after,.gh-menu-body>section,.gh-hero,.pay-card,.pay-qrbox,.pay-ok,.pay-err,.pay-amount strong,.pf-hero,.pf-stats>*,.pf-order,.wl-card,.page-in,.gh-card.sale,.gh-lightbox,.gh-detail,.gh-toast::after,.gh-detail .gh-tagp,.acc-pop,.cart-buy::before,.gh-detail-img img,.gh-pill.on,.gh-pill.on .gh-pill-ok,.gh-prio-btn.on .gh-prio-ok,.gh-detail-info>*,.gh-hp-items>*,.pay-next::before,.pay-opt.on .pay-opt-dot::after{animation:none!important}
   .gh-pill,.gh-tagp,.gh-prio-btn,.gh-hp,.wl-x,.cartitem button{transition:none}
   .gh-pill:hover,.gh-tagp:hover,.gh-prio-btn:hover,.gh-hp:hover,.wl-x:hover,.gh-card:hover .gh-img img{transform:none}
   .m-progress,.m-top,.m-ripple,.gh-img::after,.gh-card::before{display:none}

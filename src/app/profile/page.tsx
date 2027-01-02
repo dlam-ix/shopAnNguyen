@@ -23,7 +23,7 @@ function statusOf(o: Order): { text: string; cls: string } {
   }
 }
 
-const STEPS = ['Chưa ck', 'Đã đặt cọc', 'Hoàn tất'];
+const STEPS = ['Đã đặt cọc', 'Đã đặt hàng', 'Hoàn tất'];
 const stepOf = (o: Order) => (o.status === 'done' ? 2 : o.status === 'deposited' || o.status === 'paid' ? 1 : 0);
 const TABS: { key: 'all' | 'new' | 'dep' | 'done'; label: string }[] = [
   { key: 'all', label: 'Tất cả' },
