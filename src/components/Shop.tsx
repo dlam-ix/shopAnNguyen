@@ -173,7 +173,7 @@ const ProductCard = memo(function ProductCard({ p, inCart, isNew, selTags, onOpe
           </div>
         </div>
         <div className="gh-heartbox">
-          {wishN > 0 && <span className="gh-wcount">{wishN}</span>}
+          {wishN > 0 && <motion.span key={wishN} className="gh-wcount" initial={{ scale: 1.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 16 }}>{wishN}</motion.span>}
           <motion.button
             type="button"
             whileTap={{ scale: 0.7 }}
@@ -570,6 +570,20 @@ export default function Shop({
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  // Ô tìm kiếm: gợi ý đổi qua lại vài câu mẫu (sửa thẳng thuộc tính placeholder, không làm trang render lại). Đang gõ / đang bấm vào ô thì đứng yên.
+  useEffect(() => {
+    const el = document.getElementById('gh-search-input') as HTMLInputElement | null;
+    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const tips = ['Tìm Gundam / sản phẩm...', 'Thử gõ: hg', 'Thử gõ: mg verka', 'Thử gõ: 30mm', 'Thử gõ: rd', 'Thử gõ nhiều từ: hg gundam'];
+    let i = 0;
+    const t = window.setInterval(() => {
+      if (document.activeElement === el || el.value) return;
+      i = (i + 1) % tips.length;
+      el.placeholder = tips[i];
+    }, 3500);
+    return () => { window.clearInterval(t); el.placeholder = tips[0]; };
+  }, []);
+
   function goPage(n: number) {
     const next = Math.min(Math.max(1, n), totalPages);
     if (next === curPage) return;
@@ -707,6 +721,7 @@ export default function Shop({
                   className="gh-search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  id="gh-search-input"
                   placeholder="Tìm Gundam / sản phẩm..."
                   aria-label="Tìm sản phẩm"
                 />
@@ -1086,7 +1101,7 @@ export default function Shop({
                   </div>
                 </div>
                 <div className="gh-heartbox">
-                  {wishN(detail.id) > 0 && <span className="gh-wcount">{wishN(detail.id)}</span>}
+                  {wishN(detail.id) > 0 && <motion.span key={wishN(detail.id)} className="gh-wcount" initial={{ scale: 1.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 16 }}>{wishN(detail.id)}</motion.span>}
                   <button
                     type="button"
                     className={`gh-heart ${wish.has.has(detail.id) ? 'on' : ''}`}
@@ -1196,7 +1211,7 @@ export default function Shop({
                   <span>Tạm tính</span>
                   <strong><AnimatedMoney value={total} /></strong>
                 </div>
-                <button className="btn" style={{ width: '100%' }} onClick={goCheckout}>
+                <button className="btn cart-buy" style={{ width: '100%' }} onClick={goCheckout}>
                   Mua hàng
                 </button>
                 <button className="linkbtn" style={{ marginTop: 12 }} onClick={() => setCart({})}>Xóa toàn bộ giỏ</button>
