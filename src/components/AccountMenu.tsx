@@ -27,7 +27,6 @@ export default function AccountMenu() {
 
   const loggedIn = !p.loading && !!p.email;
   const shown = p.name || (p.role === 'admin' ? 'Admin' : (p.email || '').split('@')[0]);
-  const initial = (shown || '?').trim().charAt(0).toUpperCase();
 
   async function signOut() {
     await getSupabase().auth.signOut();
@@ -45,7 +44,7 @@ export default function AccountMenu() {
         onClick={() => setOpen((o) => !o)}
       >
         {loggedIn ? (
-          <span className="acc-init">{initial}</span>
+          <img className="acc-img" src="/avatar.jpg" alt="" width={36} height={36} draggable={false} />
         ) : (
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">
             <circle cx="12" cy="8" r="4" />

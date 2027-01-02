@@ -123,7 +123,6 @@ export default function Profile() {
     () => (orders || []).filter((o) => tab === 'all' || (tab === 'new' ? stepOf(o) === 0 : tab === 'dep' ? stepOf(o) === 1 : stepOf(o) === 2)),
     [orders, tab],
   );
-  const initial = (name || email || '?').trim().charAt(0).toUpperCase();
 
   return (
     <div className="pay pf">
@@ -147,7 +146,7 @@ export default function Profile() {
           <>
             {/* Thẻ hồ sơ */}
             <section className="pf-hero">
-              <div className="pf-ava">{initial}</div>
+              <div className="pf-ava"><img src="/avatar.jpg" alt="" width={72} height={72} draggable={false} /></div>
               <div className="pf-who">
                 <h1>{name || 'Khách hàng'}</h1>
                 <div className="pf-mail">{email}</div>

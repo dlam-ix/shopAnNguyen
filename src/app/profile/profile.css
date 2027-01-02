@@ -12,7 +12,8 @@
 /* hồ sơ */
 .pf-hero{display:grid;grid-template-columns:auto 1fr auto;gap:6px 18px;align-items:center;padding:22px;border-radius:20px;border:1px solid var(--line);margin-bottom:16px;
   background:radial-gradient(120% 140% at 0% 0%,rgba(59,130,246,.22),transparent 55%),radial-gradient(90% 120% at 100% 100%,rgba(168,85,247,.16),transparent 60%),var(--card)}
-.pf-ava{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font:700 34px var(--font-head);color:#fff;background:linear-gradient(135deg,#60a5fa,#8b5cf6);box-shadow:0 6px 20px rgba(99,102,241,.4)}
+.pf-ava img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.pf-ava{overflow:hidden;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font:700 34px var(--font-head);color:#fff;background:linear-gradient(135deg,#60a5fa,#8b5cf6);box-shadow:0 6px 20px rgba(99,102,241,.4)}
 .pf-who h1{margin:0;font:700 clamp(24px,4vw,32px)/1.1 var(--font-head);letter-spacing:1px;text-transform:uppercase}
 .pf-mail{margin-top:3px;color:var(--muted);font-size:14px;word-break:break-all}
 .pf-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
