@@ -3,8 +3,25 @@ import SeasonFx from '@/components/SeasonFx';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://www.khogundamnhocuahilde.id.vn'),
   title: 'List Order',
   description: 'Cửa hàng mô hình lắp ráp và Gunpla',
+  // Ảnh + chữ hiện ra khi dán link web vào Facebook / Zalo / Messenger
+  openGraph: {
+    type: 'website',
+    siteName: 'Kho Gundam nhỏ của Hilde',
+    title: 'Kho Gundam nhỏ của Hilde',
+    description: 'Cửa hàng mô hình lắp ráp và Gunpla',
+    url: '/',
+    locale: 'vi_VN',
+    images: [{ url: '/og.jpg', width: 1200, height: 630, alt: 'Kho Gundam nhỏ của Hilde' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Kho Gundam nhỏ của Hilde',
+    description: 'Cửa hàng mô hình lắp ráp và Gunpla',
+    images: ['/og.jpg'],
+  },
 };
 
 // Mặc định giao diện TỐI. Khách chọn giao diện sáng (nút ☾/☀ ở trang shop) thì nhớ lại.
