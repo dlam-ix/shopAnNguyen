@@ -265,6 +265,11 @@ a,button,label,summary{-webkit-tap-highlight-color:transparent;touch-action:mani
   html[data-theme='dark'] .gh-top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 
+/* đang lăn chuột: tạm tắt hover/tilt trên thẻ (thẻ chạy qua dưới con trỏ làm trình duyệt tính hover liên tục) và làm mờ kính ở thanh đầu trang */
+html[data-scrolling] .gh-card{pointer-events:none}
+html[data-scrolling] .gh-top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-scrolling] .gh-card.sale,html[data-scrolling] .gh-ribbon{animation-play-state:paused}
+
 @media (prefers-reduced-motion:reduce){
   .gh-img img,.gh-detail-img img,.gh-ribbon,.gh-heart.on::after,.gh-menu-body>section,.gh-hero,.pay-card,.pay-qrbox,.pay-ok,.pay-err,.pay-amount strong,.pf-hero,.pf-stats>*,.pf-order,.wl-card,.page-in,.gh-card.sale,.gh-lightbox,.gh-detail,.gh-toast::after,.gh-detail .gh-tagp,.acc-pop,.cart-buy::before,.gh-detail-img img,.gh-pill.on,.gh-pill.on .gh-pill-ok,.gh-prio-btn.on .gh-prio-ok,.gh-detail-info>*,.gh-hp-items>*,.pay-next::before,.pay-opt.on .pay-opt-dot::after{animation:none!important}
   .gh-pill,.gh-tagp,.gh-prio-btn,.gh-hp,.wl-x,.cartitem button{transition:none}

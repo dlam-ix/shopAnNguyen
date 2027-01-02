@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring } from 'motion/react';
+import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react';
 
 // Hiệu ứng toàn web khách (không chạy ở /admin): thanh tiến độ cuộn, nút lên đầu trang,
 // gợn sóng khi bấm nút, thanh đầu trang đổi bóng khi cuộn. Máy bật "giảm chuyển động" thì không chạy.
@@ -13,7 +13,7 @@ export default function MotionFx() {
   const off = path.startsWith('/admin');
   const reduce = useReducedMotion();
   const { scrollY, scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 28, restDelta: 0.001 });
+  const scaleX = scrollYProgress; // bám thẳng vào vị trí cuộn, không qua lò xo để đỡ tốn xử lý lúc lăn chuột
   const [showTop, setShowTop] = useState(false);
 
   useMotionValueEvent(scrollY, 'change', (y) => {
@@ -22,6 +22,20 @@ export default function MotionFx() {
     // gắn lên thẻ <html> (đã có suppressHydrationWarning) chứ không gắn thẳng vào thanh đầu trang, tránh lỗi hydration
     document.documentElement.toggleAttribute('data-scrolled', y > 8);
   });
+
+  // Lúc đang lăn chuột: gắn data-scrolling lên <html> (CSS sẽ tạm tắt hover/blur cho đỡ giật), ngừng lăn 150ms thì bỏ
+  useEffect(() => {
+    if (off) return;
+    const root = document.documentElement;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      if (!root.hasAttribute('data-scrolling')) root.setAttribute('data-scrolling', '');
+      clearTimeout(t);
+      t = setTimeout(() => root.removeAttribute('data-scrolling'), 150);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); clearTimeout(t); root.removeAttribute('data-scrolling'); };
+  }, [off]);
 
   useEffect(() => {
     if (off || reduce) return;
